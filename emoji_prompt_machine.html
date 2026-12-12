@@ -325,6 +325,9 @@ function noun(s){return PLURAL.test(s)?s:article(s)}
 function promptText(){
  const [subject,setting,atmosphere,detail]=current.map(e=>describeEmoji(e,THEMES[themeIndex]));
  const idea=sceneIdea||{composition:compositions[0]};
+ const selector=document.getElementById('emojiMode');
+ const selectedTheme=['matching','surprise'].includes(selector.value)?(THEMES[themeIndex]?.n||'a coherent imaginative scene'):selector.selectedOptions[0].textContent.trim().replace(/^[^\p{L}]+/u,'');
+ const themeDirection=`Primary theme: ${selectedTheme}. Make this theme unmistakable through the setting, atmosphere, colours and contextual details. Preserve every selected emoji as a recognisable element, adapting it to the chosen theme rather than allowing its original theme to override the selection. `;
  const aquatic=/^(dolphin|whale|tropical fish|pufferfish|fish|octopus|shark|jellyfish|seal|turtle)$/.test(subject);
  const water=/ocean|coral|island|seashell|jellyfish/.test(setting);
  const flower=/blossom|flower|hibiscus|tulip|rose|hyacinth|lotus/.test(setting);
@@ -337,7 +340,7 @@ function promptText(){
  else if(food){scene=`${article(subject)} beside ${noun(setting)} and ${noun(detail)}, arranged as a cohesive scene at natural scale.`;}
  else{scene=`${article(subject)} as the focal subject, with ${noun(setting)} forming part of the surrounding environment and ${noun(detail)} positioned naturally within the scene.`;}
  scene=scene.charAt(0).toUpperCase()+scene.slice(1);
- return `${current.join(' ')}\n\n${scene} The atmosphere is enhanced by ${noun(atmosphere)}. Create a single, finished, gallery-quality artwork in ${style.toLowerCase()}, using ${idea.composition}. Develop a distinctive colour palette, nuanced tonal values, evocative lighting, convincing spatial relationships and selective detail that draws the eye toward the focal subject. Preserve the authentic visual characteristics of the chosen medium. Make every element contribute to a coherent visual story. Full-bleed standalone artwork, not a publication or design mockup; no typography, captions, logos, borders, panels or watermarks.`;
+ return `${current.join(' ')}\n\n${themeDirection}${scene} The atmosphere is enhanced by ${noun(atmosphere)}. Create a single, finished, gallery-quality artwork in ${style.toLowerCase()}, using ${idea.composition}. Develop a distinctive colour palette, nuanced tonal values, evocative lighting, convincing spatial relationships and selective detail that draws the eye toward the focal subject. Preserve the authentic visual characteristics of the chosen medium. Make every element contribute to a coherent visual story. Full-bleed standalone artwork, not a publication or design mockup; no typography, captions, logos, borders, panels or watermarks.`;
 }
 
 THEMES.push(...[{"n": "Santa workshop", "mode": "christmas", "a": [["🎅", "🤶", "🧑‍🎄", "🧝", "🧝‍♀️", "🧝‍♂️", "🦌"], ["🎄", "🏠", "🏡", "🏘️"], ["🌟", "✨", "❄️", "🌨️", "🕯️"], ["🎁", "🔔", "🎀", "🧦", "🧸", "🛷", "🚂", "🪀", "🪆"]]}, {"n": "Christmas feast", "mode": "christmas", "a": [["🦃", "🍗", "🍪", "🍫", "🍰", "🥧"], ["🍽️", "🏠", "🎄"], ["🕯️", "🔥", "✨"], ["🥛", "☕", "🍬", "🍭", "🌰", "🍊", "🥜", "🥂"]]}, {"n": "Christmas carols and nativity", "mode": "christmas", "a": [["👼", "🐑", "🐪", "🫏", "🎅", "🧑‍🎄"], ["⛪", "🏘️", "🌲"], ["⭐", "🌟", "🌌", "🕯️"], ["🎶", "🎺", "🔔", "🎁", "🕊️"]]}, {"n": "Haunted mansion", "mode": "halloween", "a": [["🧙‍♀️", "🧙‍♂️", "🧛", "🧟", "🧌", "👺", "👹", "☠️", "👽", "👿", "🤡"], ["🏚️", "🏰", "🪦"], ["🌑", "🌕", "⚡", "🌫️"], ["🧹", "⚰️", "🕸️", "🕷️", "🎃", "🍬", "🔮", "🦴", "🩻", "🧪"]]}, {"n": "Easter egg hunt", "mode": "easter", "a": [["🐰", "🐇", "🐣", "🐤", "🐥", "🐑", "🐏", "🦆", "🪿"], ["🏡", "🌷", "🌼", "⛪"], ["☀️", "🌈", "🌤️"], ["🥚", "🧺", "🍫", "🎀", "🥕", "💐", "🪺", "🕊️"]]}, {"n": "Winter holidays outdoors", "mode": "winter", "a": [["⛄", "☃️", "⛷️", "🏂", "🧑‍🤝‍🧑", "🐕"], ["🏔️", "🏡", "🌲", "🧊"], ["🌨️", "❄️", "🌬️", "🌌"], ["🧣", "🧤", "🧥", "🥾", "🛷", "⛸️", "☕"]]}, {"n": "Spring garden life", "mode": "spring", "a": [["🐦", "🐝", "🦋", "🐞", "🐌", "🐛", "🪲", "🦗"], ["🌱", "🪴", "🌳", "🌷", "🪻", "🪷", "🌺", "🌸", "🌼", "🌻", "🏵️"], ["🌦️", "💧", "🌈", "☀️"], ["🪺", "🪹", "🍀", "☘️", "💐", "🍃", "🫛"]]}, {"n": "Coastal exploration", "mode": "ocean", "a": [["🐬", "🐋", "🦈", "🐙", "🦑", "🦀", "🦞", "🦐", "🦪", "🪼", "🐢", "🐡", "🐟", "🐠"], ["🌊", "🪸", "🏝️", "🏖️"], ["🫧", "☀️", "🌅"], ["🐚", "⚓", "🛟", "🤿", "⛵", "🛶", "🏄"]]}, {"n": "Enchanted quest", "mode": "fantasy", "a": [["🧙", "🧚", "🧝", "🧞", "🧜", "🧌", "🐉", "🐲", "🦄", "🐦‍🔥", "🦸", "🦹"], ["🏰", "🏛️", "🌋", "🌲"], ["✨", "⚡", "🌠", "🔥"], ["🪄", "🔮", "📜", "🗝️", "👑", "💎", "🛡️", "⚔️"]]}, {"n": "Space station adventure", "mode": "space", "a": [["🚀", "🛸", "🛰️", "👽", "🤖", "🧑‍🚀"], ["🌍", "🌎", "🌏", "🪐", "🌑", "🌕", "🌌"], ["☄️", "🌠", "💫", "🌟"], ["🔭", "📡", "🪨", "🧑‍🚀"]]}, {"n": "Wild animal diversity", "mode": "wildlife", "a": [["🦁", "🐅", "🐯", "🐆", "🦍", "🦧", "🐒", "🐵", "🦣", "🐘", "🦏", "🦛", "🦒", "🦓", "🦬", "🐃", "🦘", "🐨", "🦥", "🦔", "🦦", "🦫", "🦡", "🦨", "🦝", "🦎", "🐊", "🐍"], ["🌳", "🌿", "🏞️"], ["☀️", "🌅", "🌫️"], ["🪨", "🌾", "🍃"]]}, {"n": "Autumn harvest table", "mode": "autumn", "a": [["🍎", "🍏", "🍐", "🍇", "🎃", "🌽", "🍠", "🥔", "🌰", "🍄"], ["🌳", "🌾", "🏡"], ["🌅", "🌫️", "🌧️"], ["🍁", "🍂", "🧺", "🥧", "🪵", "🕯️"]]}, {"n": "Valentine celebration", "mode": "romance", "a": [["💑", "💃", "🕺", "👰", "🤵", "🦢"], ["🌹", "⛲", "🏰", "🌉"], ["🕯️", "🌙", "💖", "🌅"], ["💍", "💌", "💝", "💐", "🎀", "🍫", "🥂", "🎻", "🧸"]]}, {"n": "International food market", "mode": "food", "a": [["🍕", "🍔", "🌮", "🌯", "🥙", "🍜", "🍝", "🍣", "🍛", "🥟", "🍱", "🥗", "🥘", "🍲", "🫕", "🧆"], ["🍽️", "🏠", "🏪"], ["☀️", "🕯️", "✨"], ["🥖", "🧀", "🫒", "🌶️", "🧄", "🧅", "🥑", "🍅", "🫖", "☕"]]}, {"n": "Urban transport and landmarks", "mode": "city", "a": [["🚗", "🚕", "🚌", "🚎", "🚋", "🚇", "🚂", "🚄", "🚲", "🛵", "🏍️", "🚶"], ["🏙️", "🌉", "🗼", "🗽", "🏛️", "🏟️", "🎡", "🎢", "🏬"], ["🌃", "🌆", "🌇", "🌧️"], ["🚦", "🚏", "⛲", "🛍️", "☕", "📰", "🎈"]]}]);
@@ -355,7 +358,7 @@ for(const t of THEMES){
  if(t.mode==='wildlife'&&/African/i.test(t.n))t.a[0]=t.a[0].map(e=>e==='🦬'?'🐃':e==='🐅'?'🐆':e);
 }
 THEMES.push({n:'North American prairie',mode:'wildlife',a:[['🦬','🦌'],['🌾','🏞️'],['🌅','☀️','🌤️'],['🌿','🪨','🍃']]});
-function chooseThemeForMode(){const choices=modeThemes(document.getElementById('emojiMode').value);const locks=[0,1,2,3].filter(i=>held[i]);const ranked=choices.map(t=>({t,score:locks.filter(i=>t.a[i].includes(current[i])).length}));const best=Math.max(...ranked.map(x=>x.score));const eligible=ranked.filter(x=>x.score===best).map(x=>x.t);const fresh=eligible.filter(t=>!lastThemes.includes(THEMES.indexOf(t)));return THEMES.indexOf(pick(fresh.length?fresh:eligible));}
+function chooseThemeForMode(ignoreHolds=false){const choices=modeThemes(document.getElementById('emojiMode').value);const locks=[0,1,2,3].filter(i=>held[i]);const ranked=choices.map(t=>({t,score:ignoreHolds?0:locks.filter(i=>t.a[i].includes(current[i])).length}));const best=Math.max(...ranked.map(x=>x.score));const eligible=ranked.filter(x=>x.score===best).map(x=>x.t);const fresh=eligible.filter(t=>!lastThemes.includes(THEMES.indexOf(t)));return THEMES.indexOf(pick(fresh.length?fresh:eligible));}
 
 let styleRemaining=STYLE_FAMILIES.map(f=>shuffled(f));
 let lastStyleFamily=-1;
@@ -374,7 +377,8 @@ function nextArtStyle(){
  return pool.pop();
 }
 
-async function spin(){
+async function spin(themeChange=false){
+ themeChange=themeChange===true;
  if(busy)return;
 
  if(held.every(Boolean)){arcadeSound.play("error");statusEl.textContent='🔒 Everything is held! Unlock a reel to spin.';return;}
@@ -382,31 +386,38 @@ async function spin(){
  create.disabled=true;create.textContent='🎰 SPINNING…';statusEl.textContent='🎰 Spinning unlocked reels…';
  try{
    const old=[...current],oldStyle=style;
-   let idx=chooseThemeForMode(),theme=THEMES[idx];
+   let idx=chooseThemeForMode(themeChange),theme=THEMES[idx];
   
    lastThemes.push(idx);if(lastThemes.length>12)lastThemes.shift();themeIndex=idx;
    let next=[...current],used=new Set(current.filter((_,i)=>held[i]));
    for(let i=0;i<4;i++){
-     if(held[i]&&(document.getElementById('emojiMode').value!=='wildlife'||theme.a[i].includes(current[i])))continue;
-     if(held[i])setHeld(i,false);
+     if(held[i])continue;
      next[i]=nextSymbol(reelPool(theme,i),current[i],used,theme,i);
      used.add(next[i]);
    }
-   let newStyle=held[4]?style:nextArtStyle();
+   let newStyle=(held[4]||themeChange)?style:nextArtStyle();
    let animations=[];
    for(let i=0;i<4;i++)if(!held[i])animations.push(animateReel(tracks[i],windows[i],old[i],next[i],reelPool(theme,i),850+i*180));
-   if(!held[4])animations.push(animateReel(styleTrack,styleWindow,oldStyle,newStyle,STYLES,1450,true));
+   if(!held[4]&&!themeChange)animations.push(animateReel(styleTrack,styleWindow,oldStyle,newStyle,STYLES,1450,true));
    await Promise.all(animations);arcadeSound.stop();arcadeSound.play("win");
    current=next;style=newStyle;sceneIdea=freshIdea();spinNumber++;
    recordRecent(recentCombos,next.join('|'),120);
-   if(!held[4])recordRecent(recentStyles,newStyle,35);
+   if(!held[4]&&!themeChange)recordRecent(recentStyles,newStyle,35);
    renderPrompt();
    statusEl.textContent=`✨ Spin ${spinNumber} complete! ${held.filter(Boolean).length} held.`;
  }catch(error){arcadeSound.play('error');console.error('Spin error',error);statusEl.textContent='Spin error — please try again.';}
  finally{arcadeSound.stop();create.disabled=false;create.textContent='🎰 SPIN AGAIN';busy=false;document.getElementById('emojiMode').disabled=false;document.querySelectorAll('[data-hold]').forEach(b=>b.disabled=false);}
 }
 async function copy(text,msg){try{await navigator.clipboard.writeText(text)}catch(e){let ta=document.createElement('textarea');ta.value=text;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}arcadeSound.play("copy");toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1400)}
-document.getElementById('emojiMode').addEventListener('change',()=>{if(busy)return;arcadeSound.play('mode');statusEl.textContent='🎭 Selected: '+document.getElementById('emojiMode').selectedOptions[0].textContent+'. Held reels stay fixed; spin for new emojis.';});
+document.getElementById('emojiMode').addEventListener('change',()=>{
+ if(busy)return;arcadeSound.play('mode');
+ const selected=document.getElementById('emojiMode').selectedOptions[0].textContent;
+ if(!spinNumber){statusEl.textContent='🎭 Selected: '+selected+'. Ready to spin.';return;}
+ themeIndex=chooseThemeForMode(true);renderPrompt();
+ if(held.slice(0,4).every(Boolean)){
+   statusEl.textContent='🎭 Theme changed to '+selected+'. All held emojis preserved.';
+ }else{spin(true);}
+});
 create.addEventListener('click',spin);document.getElementById('copyPrompt').onclick=()=>spinNumber?copy(promptText(),'Prompt copied ✨'):spin();document.getElementById('copyCombo').onclick=()=>spinNumber?copy(`${current.join(' ')} — ${style}`,'Emojis + style copied'):spin();document.addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)){e.preventDefault();spin()}});
 
 const soundToggle=document.getElementById('soundToggle');
