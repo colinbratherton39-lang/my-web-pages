@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /santa-2026-confirmations/{memberId} {
+      allow read: if true;
+      // First confirmation wins; all updates and deletions are blocked from the website.
+      allow create: if request.auth != null
+        && memberId.matches('m([0-9]|[1-5][0-9]|6[0-8])')
+        && request.resource.data.keys().hasOnly(['uid', 'confirmedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'confirmedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.confirmedAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
