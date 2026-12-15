@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Santa's Naughty or Nice List – Group Activity</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#053a2c;color:#4b2b17;font-family:Georgia,serif}
+.scroll{width:min(100%,1450px);margin:auto;min-height:100vh;padding:10% 16% 13%;background:#f8e2ad url('Blank%20Festive%20Christmas%20Parchment.webp') center top/100% 100% no-repeat}
+h1{text-align:center;color:#931d29;font-size:clamp(23px,3.4vw,42px);margin:0 0 5px;text-shadow:0 1px #fff}h2{text-align:center;font-size:clamp(15px,2vw,21px);margin:0 0 9px;color:#23543d}
+header p{text-align:center;margin:4px 0;font-size:clamp(12px,1.2vw,15px);line-height:1.35}.deadline{font-weight:bold;color:#9b1d28}
+.stats{display:flex;justify-content:center;gap:25px;margin:12px 0 4px;text-align:center;color:#533722;font-size:13px}.stats strong{font-size:21px;display:block}.nice{color:#14733b}.naughty{color:#a12d2b}
+progress{display:block;width:100%;height:8px;accent-color:#28894c;margin:0 0 8px}
+#mode{text-align:center;padding:6px 8px;border-radius:6px;background:#fff1c7a8;font-size:12px;font-weight:700}
+#search{width:100%;border:1px solid #aa8b55;background:#fff7db;border-radius:8px;padding:8px 12px;margin:8px 0;color:#4b2b17;font:14px Georgia,serif}
+#members{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 14px}
+.member{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 0;border-bottom:1px dashed #ac8d6059;font:13px Georgia,serif}
+.member input{accent-color:#18854a;width:16px;height:16px;flex:none;cursor:pointer}.member input:disabled{cursor:default}
+.member .name{overflow-wrap:anywhere;line-height:1.15}.member.confirmed .name{color:#116f3c;font-weight:bold}.member .check{margin-left:auto;color:#14743b;font-weight:bold;font-size:15px}
+footer{text-align:center;font-weight:bold;color:#23623a;padding-top:8px;font-size:18px}
+dialog{border:3px solid #b88c45;background:#fff3d1;color:#512a17;border-radius:12px;max-width:410px;width:calc(100% - 28px);box-shadow:0 14px 60px #0008;padding:22px;text-align:center}
+dialog::backdrop{background:#061b15b8}dialog h2{color:#96252b;font-size:24px}dialog p{font-size:16px;line-height:1.45}dialog .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+button{padding:10px 14px;border:0;border-radius:8px;background:#12683d;color:white;font-weight:bold;cursor:pointer}button.secondary{background:#8c765d}
+@media(max-width:830px){.scroll{padding:12% 15% 14%}#members{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}.member{font-size:11px}.member input{width:15px;height:15px}}
+@media(max-width:470px){.scroll{padding:21% 12% 24%;background-size:100% 100%}#members{grid-template-columns:1fr}.member{font-size:13px}.stats{gap:15px}}
+</style></head><body>
+<main class="scroll"><header><h1>🎅 Santa's Naughty or Nice List 🎄</h1><h2>Christmas Group Activity Check</h2><p>Find your name and tick to say you're still active in the group.</p><p>If Facebook has restricted your posting or comments, you may still confirm here.</p><p class="deadline">Deadline: Monday, 21 December 2026</p><p>Unconfirmed members may be removed after Monday. Only confirm your own name.</p></header>
+<div class="stats"><div><strong>69</strong>Members</div><div class="nice"><strong id="yes">0</strong>Nice</div><div class="naughty"><strong id="no">69</strong>Naughty</div></div>
+<progress id="progress" max="69" value="0"></progress>
+<p id="mode" role="status">Loading confirmation status…</p>
+<input id="search" type="search" placeholder="Find your name…" aria-label="Find your name">
+<section id="members" aria-label="Member confirmations"></section><footer>🎁 Merry Christmas, everyone! ❄️</footer></main>
+<dialog id="confirmDialog"><h2>🎅 Is this you?</h2><p>Are you <strong id="candidate"></strong>?</p><p>Confirming your name permanently locks its tick. You won't be able to untick it.</p><div class="actions"><button class="secondary" id="cancel" type="button">No, cancel</button><button id="confirm" type="button">Yes, that's me — confirm</button></div></dialog>
+<script type="module">
+const names=["Sharon Myers Gough","Jose Medeiros","Alma Excelente","Kam Miller","Caroline Dove","Laima Antanaitienė","Melissa Kay Young","Robert Vincent","Crystal Eyes Creations","Tonette Stasko","Suzz L Meinertsen","Zainul Abideen","Juan Antonio Garcia Gutierrez","Karen Showell","Stacey A Singleton","Rah Empires","Jane Sølvberg","Sandi Burgess Botten Dean","Carol Ford","Mechelle Cook","Tiffany Derise","Wayne Foust","Vionel Smith","Melissa Courtney","SO Cal","Kathy Young","Steve Tilley","Rose Hurchla","Terri Hill","Stephanie Müller","Huronna AL","Diane Arnold","Michelle O'Malley","Christina Tina Morland","Amy Boose","April Joy","Brandon Mabe","Linda J. Sollie Hammeren","Trina DeHart","Delmarie De Jongh","Kim Antill","Fay Bartsch","Lauri Sturgis","Walter Daval Junior","Janet Jay Shockley","Noah Silveira","Cathy Young","Kris DeHart","Krista Apuzzo","Mary Cressler","Clifford Gene Pigott","Diann Davis","Kathy Breckenridge","Trudie van Rensburg","Eileen Schaeffer","Renate Harligen","Jo Robbie","Isabel Botelho","Anouk Lucy","Kathleen Britain","Mary Carretti Mahey","Todd Loy","Gina Morgan Moody","Lorraine Bratherton","Gesine Ai Creations LB","Kathy Lynn Anderson","Arlene Jones","LaDonna Barr","Colin Bratherton"];
+const FIREBASE_CONFIG = null; // Add your Firebase project's public web configuration to enable shared confirmations.
+const $=id=>document.getElementById(id);
+const localKey='santa-confirmed-2026-v2';
+let ticks={}; let pending=null; let online=false; let cloud=null;
+const dialog=$('confirmDialog'), mode=$('mode');
+function update(){const n=names.filter((_,i)=>ticks['m'+i]).length;$('yes').textContent=n;$('no').textContent=names.length-n;$('progress').value=n}
+function render(){const query=$('search').value.trim().toLocaleLowerCase();const root=$('members');root.replaceChildren();names.forEach((name,i)=>{
+if(!name.toLocaleLowerCase().includes(query))return;
+const id='m'+i,row=document.createElement('label'),cb=document.createElement('input'),span=document.createElement('span');
+row.className='member'+(ticks[id]?' confirmed':'');cb.type='checkbox';cb.checked=!!ticks[id];cb.disabled=!!ticks[id];cb.setAttribute('aria-label','Confirm '+name);
+span.className='name';span.textContent=(i+1)+'. '+name;
+cb.addEventListener('change',()=>{cb.checked=false;pending={id,name};$('candidate').textContent=name;dialog.showModal()});
+row.append(cb,span);
+if(ticks[id]){const check=document.createElement('span');check.className='check';check.textContent='✔';row.append(check)}
+root.append(row)});update()}
+$('search').addEventListener('input',render);
+$('cancel').onclick=()=>{pending=null;dialog.close()};
+dialog.addEventListener('close',()=>{pending=null});
+$('confirm').onclick=async()=>{
+if(!pending)return;const {id,name}=pending;pending=null;dialog.close();if(ticks[id])return;
+if(!online){ticks[id]={at:new Date().toISOString(),name};localStorage.setItem(localKey,JSON.stringify(ticks));render();return}
+try{$('confirm').disabled=true;await cloud.set(id,name);await cloud.refresh()}catch(e){mode.textContent='Confirmation could not be saved. Please try again. '+(e?.message||'');await cloud.refresh()}finally{$('confirm').disabled=false}};
+if(FIREBASE_CONFIG){
+try{
+const [{initializeApp},{getFirestore,collection,doc,getDocs,setDoc,onSnapshot,serverTimestamp}]=await Promise.all([
+import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
+import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')]);
+const app=initializeApp(FIREBASE_CONFIG),db=getFirestore(app),ref=collection(db,'santa-2026-confirmations');
+cloud={set:(id,name)=>setDoc(doc(ref,id),{name,confirmedAt:serverTimestamp()}),refresh:async()=>{const s=await getDocs(ref);ticks={};s.forEach(d=>{ticks[d.id]=d.data()});render()}};
+online=true;mode.textContent='✅ Shared online list — confirmed ticks are visible to everyone and locked.';
+onSnapshot(ref,s=>{ticks={};s.forEach(d=>ticks[d.id]=d.data());render()},e=>{mode.textContent='⚠️ Shared status unavailable: '+e.message;});
+}catch(e){mode.textContent='⚠️ Shared confirmations could not connect. Please contact the administrator: '+e.message;$('members').textContent='Confirmations are temporarily unavailable.'}
+}else{try{ticks=JSON.parse(localStorage.getItem(localKey)||'{}')||{}}catch{ticks={}}
+mode.textContent='⚠️ Preview only: ticks are saved on this device, NOT shared with the group. Online database setup is still required.';render()}
+</script></body></html>
