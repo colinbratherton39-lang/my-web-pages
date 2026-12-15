@@ -54,11 +54,12 @@ if(!online){ticks[id]={at:new Date().toISOString(),name};localStorage.setItem(lo
 try{$('confirm').disabled=true;await cloud.set(id,name);await cloud.refresh()}catch(e){mode.textContent='Confirmation could not be saved. Please try again. '+(e?.message||'');await cloud.refresh()}finally{$('confirm').disabled=false}};
 if(FIREBASE_CONFIG){
 try{
-const [{initializeApp},{getFirestore,collection,doc,getDocs,setDoc,onSnapshot,serverTimestamp}]=await Promise.all([
+const [{initializeApp},{getFirestore,collection,doc,getDocs,setDoc,onSnapshot,serverTimestamp},{getAuth,signInAnonymously}]=await Promise.all([
 import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
-import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')]);
-const app=initializeApp(FIREBASE_CONFIG),db=getFirestore(app),ref=collection(db,'santa-2026-confirmations');
-cloud={set:(id,name)=>setDoc(doc(ref,id),{name,confirmedAt:serverTimestamp()}),refresh:async()=>{const s=await getDocs(ref);ticks={};s.forEach(d=>{ticks[d.id]=d.data()});render()}};
+import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),
+import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js')]);
+const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app);await signInAnonymously(auth);const db=getFirestore(app),ref=collection(db,'santa-2026-confirmations');
+cloud={set:(id,name)=>setDoc(doc(ref,id),{uid:auth.currentUser.uid,confirmedAt:serverTimestamp()}),refresh:async()=>{const s=await getDocs(ref);ticks={};s.forEach(d=>{ticks[d.id]=d.data()});render()}};
 online=true;mode.textContent='✅ Shared online list — confirmed ticks are visible to everyone and locked.';
 onSnapshot(ref,s=>{ticks={};s.forEach(d=>ticks[d.id]=d.data());render()},e=>{mode.textContent='⚠️ Shared status unavailable: '+e.message;});
 }catch(e){mode.textContent='⚠️ Shared confirmations could not connect. Please contact the administrator: '+e.message;$('members').textContent='Confirmations are temporarily unavailable.'}
