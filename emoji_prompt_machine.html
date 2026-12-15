@@ -404,11 +404,13 @@ async function spin(themeChange=false){
    recordRecent(recentCombos,next.join('|'),120);
    if(!held[4]&&!themeChange)recordRecent(recentStyles,newStyle,35);
    renderPrompt();
+   trackEmojiAction('prompt_generated');
    statusEl.textContent=`✨ Spin ${spinNumber} complete! ${held.filter(Boolean).length} held.`;
  }catch(error){arcadeSound.play('error');console.error('Spin error',error);statusEl.textContent='Spin error — please try again.';}
  finally{arcadeSound.stop();create.disabled=false;create.textContent='🎰 SPIN AGAIN';busy=false;document.getElementById('emojiMode').disabled=false;document.querySelectorAll('[data-hold]').forEach(b=>b.disabled=false);}
 }
-async function copy(text,msg){try{await navigator.clipboard.writeText(text)}catch(e){let ta=document.createElement('textarea');ta.value=text;document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}arcadeSound.play("copy");toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1400)}
+function trackEmojiAction(event){try{if(typeof gtag==='function')gtag('event',event,{tool_name:'emoji_prompt_machine'});}catch(e){}}
+async function copy(text,msg,event){try{await navigator.clipboard.writeText(text)}catch(e){let ta=document.createElement('textarea');ta.value=text;document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}finally{ta.remove()}if(!ok){toast.textContent='Copy failed — please try again.';toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1400);return}}trackEmojiAction(event);arcadeSound.play("copy");toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1400)}
 document.getElementById('emojiMode').addEventListener('change',()=>{
  if(busy)return;arcadeSound.play('mode');
  const selected=document.getElementById('emojiMode').selectedOptions[0].textContent;
@@ -418,7 +420,7 @@ document.getElementById('emojiMode').addEventListener('change',()=>{
    statusEl.textContent='🎭 Theme changed to '+selected+'. All held emojis preserved.';
  }else{spin(true);}
 });
-create.addEventListener('click',spin);document.getElementById('copyPrompt').onclick=()=>spinNumber?copy(promptText(),'Prompt copied ✨'):spin();document.getElementById('copyCombo').onclick=()=>spinNumber?copy(`${current.join(' ')} — ${style}`,'Emojis + style copied'):spin();document.addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)){e.preventDefault();spin()}});
+create.addEventListener('click',spin);document.getElementById('copyPrompt').onclick=()=>spinNumber?copy(promptText(),'Prompt copied ✨','prompt_copied'):spin();document.getElementById('copyCombo').onclick=()=>spinNumber?copy(`${current.join(' ')} — ${style}`,'Emojis + style copied','emoji_combo_copied'):spin();document.addEventListener('keydown',e=>{if(e.code==='Space'&&!['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)){e.preventDefault();spin()}});
 
 const soundToggle=document.getElementById('soundToggle');
 function updateSoundButton(){soundToggle.textContent=arcadeSound.enabled?'🔊 SOUND ON':'🔇 SOUND OFF';soundToggle.setAttribute('aria-pressed',String(arcadeSound.enabled))}
