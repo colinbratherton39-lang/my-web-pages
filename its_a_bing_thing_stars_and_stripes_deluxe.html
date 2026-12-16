@@ -89,6 +89,7 @@ function tone(f,d=.12,delay=0,type='sine',volume=.07){if(!soundOn||!audioCtx)ret
 function effect(kind){if(kind==='start'){[392,523,659].forEach((f,i)=>tone(f,.12,i*.065,'triangle'))}if(kind==='tick')tone(220+Math.random()*130,.035,0,'triangle',.035);if(kind==='lock'){tone(660,.18);tone(990,.23,.07,'triangle')}if(kind==='win'){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i===5?.65:.22,i*.13,'triangle',.09));[523,659,784].forEach(f=>tone(f,.65,.65,'sine',.035))}if(kind==='reset'){tone(440,.1);tone(294,.15,.09)}if(kind==='copy'){tone(784,.1);tone(1047,.17,.09)}}
 soundToggle.addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('bing_sound',soundOn?'on':'off')}catch(e){}soundLabel();if(soundOn){unlockSound();effect('copy')}else silence()});
 
+function trackStars(event,params={}){try{if(typeof gtag==='function')gtag('event',event,{tool_name:'stars_and_stripes_deluxe',...params})}catch(e){}}
 function roll(){
   if(stage>=3 || rolling!==null)return;
   if(nextRoundTimer!==null){clearTimeout(nextRoundTimer);nextRoundTimer=null;}
@@ -103,6 +104,7 @@ function roll(){
   shown=Math.floor(Math.random()*roundPool.length);
   lastShown=shown;
   nameEl.textContent=roundPool[shown];
+  if(stage===0)trackStars('game_started');
   rolling=setInterval(()=>{
     effect("tick");
     let idx=Math.floor(Math.random()*roundPool.length);
@@ -126,11 +128,12 @@ function stop(){
   nameEl.textContent=chosen;
   subEl.textContent='★ SELECTION '+(stage+1)+' OF 3 CONFIRMED ★';
   stage++;
+  trackStars('round_completed',{round_number:stage});
   effect(stage===3?"win":"lock");
   if(stage===3){
     stopBtn.textContent='★ ALL 3 SELECTED ★';stopBtn.disabled=true;
     document.getElementById('instruction').textContent='🇺🇸 All three locked in! Your complete prompt is ready.';
-    document.getElementById('copy').disabled=false;updatePrompt();openResult();
+    document.getElementById('copy').disabled=false;updatePrompt();trackStars('game_completed',{rounds_completed:3});trackStars('prompt_generated');openResult();
   }else{
     // Start the next round synchronously: no delayed timer, disabled button, or race condition.
     shown=-1;lastShown=-1;roundPool=[];
@@ -141,11 +144,11 @@ function stop(){
 function buildPrompt(){if(picks.length<3)return '';let subject=document.getElementById('subject').value.trim()||'[INSERT YOUR SUBJECT OR SCENE]';let [style,medium,finish]=picks;let ratio=document.getElementById('ratio').value;return `Create a breathtaking, professionally art-directed image of ${subject}, bringing the scene to life through the expressive aesthetic of ${style}. Let the distinctive techniques, craftsmanship and visual character of ${medium} shape the entire artwork, while the rich tactile qualities, surface detail and finishing effects of ${finish} are seamlessly woven throughout the composition. Blend these three creative ingredients naturally into one unified artistic vision, so that every texture, contour, highlight and decorative detail feels intentional and beautifully connected. Establish a striking focal point, graceful visual flow and a carefully balanced sense of depth, with dimensional forms, intricate craftsmanship and captivating detail that reward a closer look. Illuminate the scene with flattering, luminous light that reveals the character of the chosen materials and brings out subtle reflections, delicate highlights and nuanced surface textures. Use a sophisticated, harmonious colour palette suited to the subject and artistic treatment, with clear contrast, atmospheric depth and a compelling sense of presence. The finished image should feel imaginative yet cohesive, visually stunning, richly textured and exceptionally polished, with gallery-worthy composition, premium image quality and no distracting or unrelated elements. Aspect ratio: ${ratio}.`}
 function updatePrompt(){if(stage!==3)return;document.getElementById('waiting').textContent='Your prompt is ready!';let p=document.getElementById('preview');p.textContent=buildPrompt()}
 function reset(){if(nextRoundTimer!==null){clearTimeout(nextRoundTimer);nextRoundTimer=null;}if(rolling!==null)clearInterval(rolling);rolling=null;nameEl.style.transform='';nameEl.style.filter='';stage=0;picks=[];shown=-1;lastShown=-1;flag.classList.remove('winner','active');cabinet.classList.remove('active');phaseEl.textContent='★ READY FOR TAKEOFF ★';nameEl.textContent='PRESS START TO BEGIN';subEl.textContent='The flag will flash through your choices';for(let i=0;i<3;i++){document.getElementById('p'+i).textContent='AWAITING SELECTION';document.getElementById('pick'+i).classList.remove('done')}stopBtn.disabled=false;stopBtn.textContent='★ START ★';document.getElementById('instruction').textContent='Click START to spin the flag, then STOP to lock in the first ingredient.';document.getElementById('waiting').textContent='Complete all three rounds to reveal your prompt.';document.getElementById('preview').textContent='';document.getElementById('result').hidden=true;document.getElementById('copy').disabled=true;document.getElementById('copy-status').textContent=''}
-stopBtn.addEventListener('click',()=>{unlockSound();stop()});document.getElementById('reset').addEventListener('click',()=>{unlockSound();silence();reset();effect('reset')});document.getElementById('subject').addEventListener('input',updatePrompt);document.getElementById('ratio').addEventListener('change',updatePrompt);
+stopBtn.addEventListener('click',()=>{unlockSound();stop()});document.getElementById('reset').addEventListener('click',()=>{unlockSound();silence();trackStars('game_reset',{rounds_completed:stage});reset();effect('reset')});document.getElementById('subject').addEventListener('input',updatePrompt);document.getElementById('ratio').addEventListener('change',updatePrompt);
 function openResult(){if(stage!==3)return;updatePrompt();document.getElementById('modal-status').textContent='';document.getElementById('result').hidden=false;document.getElementById('modal-close').focus()}
 function closeResult(){document.getElementById('result').hidden=true;document.getElementById('copy').focus()}
 document.getElementById('copy').addEventListener('click',openResult);document.getElementById('modal-close').addEventListener('click',closeResult);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('result').hidden)closeResult()});
-document.getElementById('modal-copy').addEventListener('click',async()=>{unlockSound();const t=buildPrompt();try{await navigator.clipboard.writeText(t)}catch(e){let x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();document.execCommand('copy');x.remove()}effect('copy');document.getElementById('modal-status').textContent='✓ Prompt copied to clipboard!'});
+document.getElementById('modal-copy').addEventListener('click',async()=>{unlockSound();const t=buildPrompt();let copied=false;try{await navigator.clipboard.writeText(t);copied=true}catch(e){let x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();copied=document.execCommand('copy');x.remove()}if(copied&&t)trackStars('prompt_copied');effect('copy');document.getElementById('modal-status').textContent='✓ Prompt copied to clipboard!'});
 // End, middle, beginning sections are drawn without replacement, separately, until exhausted. Progress is saved in this browser.
 // New games wait for START. The same button becomes STOP while spinning.
 reset();
