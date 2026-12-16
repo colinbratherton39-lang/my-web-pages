@@ -1,25 +1,17 @@
-/* Privacy-safe, success-only GA4 interaction hooks for Bing Thing tools. */
+/* Privacy-safe successful action tracking. Loaded explicitly by each tool page. */
 (function(){'use strict';
-const pages={
-'Its_a_Bing_Thing_Text_Studio_Creative_Hub.html':'text_studio_creative_hub',
-'Its_a_Bing_Thing_Prompt_Scrabble.html':'prompt_scrabble',
-'Its_a_Bing_Thing_Sassy_Prompt_Studio.html':'sassy_prompt_studio',
-'premium-pinball-prompt-creater.html':'premium_pinball'
-};
-const page=decodeURIComponent(location.pathname.split('/').pop());const tool=pages[page];if(!tool)return;
+const tool=document.currentScript?.dataset.toolName;if(!tool)return;
 const $=id=>document.getElementById(id);
 function emit(event){if(typeof window.gtag==='function')window.gtag('event',event,{tool_name:tool});}
 function ready(){
 if(tool==='text_studio_creative_hub'){
 $('surprise')?.addEventListener('click',()=>queueMicrotask(()=>{if($('prompt')?.value.trim())emit('prompt_generated');}));
-// Copy success is observed through the application's existing status update after writeText resolves.
 }else if(tool==='sassy_prompt_studio'){
-for(const id of ['generate','random'])$(''+id)?.addEventListener('click',()=>queueMicrotask(()=>{if($('output')?.value.trim())emit('prompt_generated');}));
-}else if(tool==='prompt_scrabble'){
-// Prompt becomes available at game completion, demonstration and reroll.
-const output=$('prompt');if(output){let old='';new MutationObserver(()=>{if(!$('result')?.classList.contains('hidden')&&output.value.trim()&&output.value!==old){old=output.value;emit('prompt_generated');}}).observe($('result'),{attributes:true,attributeFilter:['class']});}
+for(const id of ['generate','random'])$(id)?.addEventListener('click',()=>queueMicrotask(()=>{if($('output')?.value.trim())emit('prompt_generated');}));
 }else if(tool==='premium_pinball'){
-const output=$('output');if(output){new MutationObserver(()=>{if(output.textContent.trim()&&!$('#copy')?.disabled)emit('prompt_generated');}).observe(output,{childList:true,characterData:true,subtree:true});}
+const out=$('output');if(out)new MutationObserver(()=>{if(out.textContent.trim()&&!$('copy')?.disabled)emit('prompt_generated');}).observe(out,{childList:true,characterData:true,subtree:true});
+}else if(tool==='prompt_scrabble'){
+const result=$('result'),out=$('prompt');if(result&&out){let last='';const check=()=>{const value=out.value.trim();if(!result.classList.contains('hidden')&&value&&value!==last){last=value;emit('prompt_generated');}};new MutationObserver(check).observe(result,{attributes:true,attributeFilter:['class']});for(const id of ['demo','demoFromStart','reroll'])$(id)?.addEventListener('click',()=>queueMicrotask(check));}
 }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
