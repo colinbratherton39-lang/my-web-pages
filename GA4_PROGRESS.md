@@ -2,7 +2,7 @@
 
 Branch: main | Measurement ID: G-KBC4YD3M9Q | Audit: 2026-12-16
 
-Next scheduled: `kentucky_camel_derby_arabian.html`.
+Next scheduled: `its_a_bing_thing_promptune_updated(2).html` (continuing current queue; earlier outstanding entries require reconciliation).
 
 All 58 HTML files scanned for measurement ID and event-name indicators. Existing instrumentation is not proof of complete handler coverage or live delivery. User reports 21 prior completions; exact historical mapping is not established. Never overwrite existing tracking without inspecting handlers. HOOPS and Emoji Prompt Machine must remain untouched.
 
@@ -16,7 +16,7 @@ All 58 HTML files scanned for measurement ID and event-name indicators. Existing
 - [x] `premium-pinball-prompt-creater.html` — action handlers inspected and instrumented: game_started, game_completed, prompt_generated, prompt_copied (successful clipboard paths only); commit `ebda5e6eb19ec24b7314a1ea1785e09e34f06834`; static verification only, live GA4 unverified
 - [x] `kula-world.html` — excluded from GA4 work per user; leave untouched (not an instrumentation completion)
 - [ ] `kentucky_camel_derby_arabian.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
-- [ ] `its_a_bing_thing_stars_and_stripes_deluxe.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
+- [x] `its_a_bing_thing_stars_and_stripes_deluxe.html` — instrumented: game_started, round_completed, game_completed, prompt_generated, game_reset, prompt_copied (successful clipboard paths only); commit `2d232b3e07f1e59d0a29ff9f4b437241a01b499a`; committed source verified, live GA4 unverified
 - [ ] `its_a_bing_thing_promptune_updated(2).html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
 - [ ] `its-a-bing-thing-zoltar.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
 - [ ] `its-a-bing-thing-zentangle-mandala-studio.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
