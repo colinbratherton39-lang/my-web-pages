@@ -106,6 +106,7 @@ function seasonDetails(season){
   if(season==='Halloween') return 'a few tiny bats, friendly ghostly glimmers, miniature pumpkins and small golden stars';
   return '';
 }
+function trackTales(event){try{if(typeof gtag==='function')gtag('event',event,{tool_name:'twisted_little_tales'});}catch(e){}}
 function build(){
   const raw={}; Object.keys(DATA).forEach(k=>raw[k]=getVal(k));
   const seasonalLabel='Seasonal Magic — Christmas / Fall / Halloween';
@@ -205,10 +206,10 @@ $('#randomize').onclick=()=>{
   if(custom)custom.value='';
  }
  const size=$('#size');if(size&&!lockedFields.has('size'))size.selectedIndex=nextRandomIndex('__size__',size);
- build();status('Randomised. '+lockedFields.size+' field(s) kept locked.');
+ build();trackTales('prompt_generated');status('Randomised. '+lockedFields.size+' field(s) kept locked.');
 };
-$('#copy').onclick=async()=>{const txt=$('#final').value;const ok=await copyText(txt);status(ok?'Prompt copied.':'Could not copy automatically — use Select All and copy.');};
-$('#reset').onclick=()=>{document.querySelectorAll('#fields select').forEach(s=>s.selectedIndex=0);document.querySelectorAll('.customField').forEach(x=>x.value='');$('#custom').value='';$('#final').value='';updateCount();status('Reset.')} ;$('#clearCustom').onclick=()=>$('#custom').value='';$('#selectAll').onclick=()=>{$('#final').focus();$('#final').select()};$('#final').addEventListener('input',updateCount);$('#save').onclick=()=>{const blob=new Blob([$('#final').value+'\n'],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cute-creepy-bing-prompt.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};// Live prompt updates: every source control rebuilds the prompt immediately.
+$('#copy').onclick=async()=>{const txt=$('#final').value;const ok=await copyText(txt);if(ok&&txt.trim())trackTales('prompt_copied');status(ok?'Prompt copied.':'Could not copy automatically — use Select All and copy.');};
+$('#reset').onclick=()=>{document.querySelectorAll('#fields select').forEach(s=>s.selectedIndex=0);document.querySelectorAll('.customField').forEach(x=>x.value='');$('#custom').value='';$('#final').value='';updateCount();status('Reset.')} ;$('#clearCustom').onclick=()=>$('#custom').value='';$('#selectAll').onclick=()=>{$('#final').focus();$('#final').select()};$('#final').addEventListener('input',updateCount);$('#save').onclick=()=>{const blob=new Blob([$('#final').value+'\n'],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='cute-creepy-bing-prompt.txt';a.click();if($('#final').value.trim())trackTales('prompt_downloaded');setTimeout(()=>URL.revokeObjectURL(a.href),1000)};// Live prompt updates: every source control rebuilds the prompt immediately.
 function enableLiveUpdates(){document.querySelectorAll('#fields select, #fields input, #opening, #custom').forEach(el=>{el.addEventListener(el.tagName==='SELECT'?'change':'input',build)})}
 enableLiveUpdates();
 enableSubjectExclusivity();
