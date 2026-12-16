@@ -434,6 +434,7 @@ organiseCategories();refreshCharacterScenes();generate();
  if(!button)return;
  var resetTimer;
  function setState(ok,message){
+   if(ok){try{if(typeof gtag==='function')gtag('event','prompt_copied',{tool_name:'sassy_prompt_studio'});}catch(e){}}
    clearTimeout(resetTimer);
    button.classList.remove('copy-success','copy-failed');
    button.classList.add(ok?'copy-success':'copy-failed');
@@ -549,5 +550,20 @@ coherentPrompt();
    };
  }
  refreshWardrobe();
+})();
+</script><script>
+// GA4: one event per deliberate generation action, not automatic refreshes.
+(function(){
+  ['generate','random','again'].forEach(function(id){
+    var button=document.getElementById(id);
+    if(!button)return;
+    button.addEventListener('click',function(event){
+      if(!event.isTrusted)return;
+      var output=document.getElementById('output');
+      if(output && output.value.trim()){
+        try{if(typeof gtag==='function')gtag('event','prompt_generated',{tool_name:'sassy_prompt_studio',generation_method:id});}catch(e){}
+      }
+    });
+  });
 })();
 </script></body></html>
