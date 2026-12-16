@@ -182,11 +182,12 @@ if(a.decoy){message('Not one of your five — keep looking!');return}
 if(a.found||won)return;
 a.found=true;b.classList.add('found');const idx=active.indexOf(a);$('item'+idx).classList.add('done');$('tick'+idx).textContent='✓';
 found++;score+=100;$('found').textContent=found+'/5';$('score').textContent=score;
-if(found===5){won=true;setTimeout(showWin,450)}else message('Great find! '+found+' of 5 collected.');
+if(found===5){won=true;trackMissing('game_completed');trackMissing('prompt_generated');setTimeout(showWin,450)}else message('Great find! '+found+' of 5 collected.');
 });$('picture').appendChild(b);
 });
 }
 
+function trackMissing(name){try{if(typeof gtag==='function')gtag('event',name,{tool_name:'something_is_missing'});}catch(e){}}
 let loadingToken=0;
 function newWorld(world=currentWorld){
   const token=++loadingToken;
@@ -210,6 +211,7 @@ function newWorld(world=currentWorld){
         screen.classList.remove('visible');
         screen.setAttribute('aria-hidden','true');
         $('viewport').classList.remove('world-loading');
+        trackMissing('game_started');
       });
     });
   }));
@@ -217,7 +219,7 @@ function newWorld(world=currentWorld){
 
 function showWin(){if(!won)return;$('words').innerHTML=words.map(w=>`<span>${w.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`).join('');$('prompt').textContent=prompt;$('overlay').classList.add('open')}
 function changeZoom(dir){zoom=Math.min(2.5,Math.max(1,Math.round((zoom+dir*.25)*100)/100));$('picture').style.width=(zoom*100)+'%';}
-$('zoomIn').onclick=()=>changeZoom(1);$('zoomOut').onclick=()=>changeZoom(-1);$('restart').onclick=()=>newWorld(currentWorld);$('next').onclick=()=>newWorld(currentWorld===1?2:1);$('world1').onclick=()=>newWorld(1);$('world2').onclick=()=>newWorld(2);$('close').onclick=()=>$('overlay').classList.remove('open');$('hint').onclick=()=>{if(won){showWin();return}if(hints<1){message('No hints left — you can do it!');return}let left=active.filter(a=>!a.found);if(!left.length)return;hints--;$('hints').textContent=hints;const a=left[Math.floor(Math.random()*left.length)];const buttons=[...$('picture').querySelectorAll('.treasure')];const b=buttons.find(b=>b.getAttribute('aria-label')===(currentWorld===2?XMAS_ICONS:CARNIVAL_ICONS)[a.id][0]&&!b.classList.contains('found'));if(b){b.classList.add('hinted');setTimeout(()=>b.classList.remove('hinted'),5000);b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'})}message('Look for the glowing '+(currentWorld===2?XMAS_ICONS:CARNIVAL_ICONS)[a.id][0]+'!')};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(prompt);message('Image prompt copied!')}catch(e){const t=document.createElement('textarea');t.value=prompt;document.body.append(t);t.select();document.execCommand('copy');t.remove();message('Image prompt copied!')}};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&won)$('overlay').classList.remove('open')});SCENES[1]=$('sceneImage').src;$('gameTitleLogo').src=document.querySelector('#entryScreen .entryLogo').src;$('enterWorld').addEventListener('click',()=>{$('entryScreen').hidden=true;newWorld(1);});
+$('zoomIn').onclick=()=>changeZoom(1);$('zoomOut').onclick=()=>changeZoom(-1);$('restart').onclick=()=>newWorld(currentWorld);$('next').onclick=()=>newWorld(currentWorld===1?2:1);$('world1').onclick=()=>newWorld(1);$('world2').onclick=()=>newWorld(2);$('close').onclick=()=>$('overlay').classList.remove('open');$('hint').onclick=()=>{if(won){showWin();return}if(hints<1){message('No hints left — you can do it!');return}let left=active.filter(a=>!a.found);if(!left.length)return;hints--;$('hints').textContent=hints;const a=left[Math.floor(Math.random()*left.length)];const buttons=[...$('picture').querySelectorAll('.treasure')];const b=buttons.find(b=>b.getAttribute('aria-label')===(currentWorld===2?XMAS_ICONS:CARNIVAL_ICONS)[a.id][0]&&!b.classList.contains('found'));if(b){b.classList.add('hinted');setTimeout(()=>b.classList.remove('hinted'),5000);b.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'})}message('Look for the glowing '+(currentWorld===2?XMAS_ICONS:CARNIVAL_ICONS)[a.id][0]+'!')};$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(prompt);trackMissing('prompt_copied');message('Image prompt copied!')}catch(e){const t=document.createElement('textarea');t.value=prompt;document.body.append(t);t.select();const copied=document.execCommand('copy');t.remove();if(copied)trackMissing('prompt_copied');message('Image prompt copied!')}};document.addEventListener('keydown',e=>{if(e.key==='Escape'&&won)$('overlay').classList.remove('open')});SCENES[1]=$('sceneImage').src;$('gameTitleLogo').src=document.querySelector('#entryScreen .entryLogo').src;$('enterWorld').addEventListener('click',()=>{$('entryScreen').hidden=true;newWorld(1);});
 </script><div id="loadingScreen" class="loadingScreen" role="status" aria-live="polite" aria-hidden="true">
 <div class="loadingCard"><div class="loadingHat">🔎</div><div class="loadingBrand">It's a Bing Thing</div><h2>Something Is Missing!</h2><div class="loadingSpinner" aria-hidden="true"></div><strong id="loadingTitle">Preparing your world</strong><p id="loadingDetail">Hiding five treasures among the crowd…</p><small>Get ready to search!</small></div></div><script>document.getElementById('hubBack').addEventListener('click',function(){window.location.href='https://colinbratherton39-lang.github.io/my-web-pages/';});</script><script>
 (()=>{
