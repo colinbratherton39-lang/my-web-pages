@@ -1,9 +1,43 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
+<!-- Google Analytics 4: consent-gated, application-specific instrumentation -->
+<script>
+(function(w,d){
+  'use strict';
+  if(w.bingStudioAnalytics)return;
+  const id='G-KBC4YD3M9Q', app='typecast_studio';
+  let granted=false, started=false;
+  const allowed=new Set(['prompt_generated','prompt_copied','prompt_download_requested','design_settings_changed','generation_blocked']);
+  function consent(value){try{
+    granted=value===true;
+    w['ga-disable-'+id]=!granted;
+    if(!granted&&!started)return;
+    w.dataLayer=w.dataLayer||[];
+    w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};
+    if(!started){
+      w.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    }
+    w.gtag('consent','update',{analytics_storage:granted?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+    if(!granted||started)return;
+    started=true;
+    w.gtag('js',new Date());
+    w.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:false,page_location:location.origin+location.pathname,page_referrer:'',app_name:app});
+    if(!d.querySelector('script[src*="googletagmanager.com/gtag/js"]')){
+      const tag=d.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+id;d.head.appendChild(tag);
+    }
+    w.gtag('event','page_view',{send_to:id,app_name:app});
+  }catch(e){}}
+  function track(name,method){try{
+    if(!granted||!started||!allowed.has(name))return;
+    const params={app_name:app,send_to:id};
+    if(['button','keyboard','copy','download','clipboard','fallback','text','view','paper','ratio','colourMode','daily_limit','missing_subject'].includes(method))params.interaction_method=method;
+    w.gtag('event',name,params);
+  }catch(e){}}
+  w.bingStudioAnalytics={setConsent:consent,track:track};
+  w['ga-disable-'+id]=true;
+})(window,document);
+</script>
 
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>It’s a Bing Thing TYPECAST Studio — Typewriter Portrait Prompts</title>
@@ -66,13 +100,13 @@ function markUsedToday(){
  generatedThisSession=true;
  try{localStorage.setItem(DAILY_KEY,todayKey())}catch{}
 }
-function generate(){
+function generate(method){
  if(alreadyUsedToday()){
-  $('status').textContent='Unable to generate a new prompt right now';
+  $('status').textContent='Unable to generate a new prompt right now';window.bingStudioAnalytics?.track('generation_blocked','daily_limit');
   return;
  }
  const name=$('person').value.trim().replace(/\s+/g,' ');
- if(!name){$('person').focus();$('status').textContent='Enter a name first';return}
+ if(!name){$('person').focus();$('status').textContent='Enter a name first';window.bingStudioAnalytics?.track('generation_blocked','missing_subject');return}
  const angle=$('view').value,paper=$('paper').value,ratio=$('ratio').value;
  const isColour=$('colourMode').value==='colour';
  const inkDescription=isColour
@@ -103,24 +137,25 @@ No brushstrokes. No drawn outlines. No pencil or charcoal. No smooth airbrushed 
 FINAL RESULT:
 An astonishingly detailed, unmistakably recognizable portrait of ${name}, created exclusively from authentic typewritten letters and symbols. ${finalPalette}, tactile, cinematic, masterfully composed, ultra-high-resolution fine art.`;
  markUsedToday();
+ window.bingStudioAnalytics?.track('prompt_generated',method);
  $('status').textContent=`Ready · ${$('output').value.length.toLocaleString()} characters`;
 }
-$('generate').addEventListener('click',generate);
-$('person').addEventListener('keydown',e=>{if(e.key==='Enter')generate()});
+$('generate').addEventListener('click',()=>generate('button'));
+$('person').addEventListener('keydown',e=>{if(e.key==='Enter')generate('keyboard')});
 // Changing settings does not consume additional uses or regenerate the finished prompt.
-['view','paper','ratio','colourMode'].forEach(id=>$(id).addEventListener('change',()=>{if($('output').value.trim())$('status').textContent='Settings changed';}));
+['view','paper','ratio','colourMode'].forEach(id=>$(id).addEventListener('change',()=>{if($('output').value.trim())$('status').textContent='Settings changed';window.bingStudioAnalytics?.track('design_settings_changed',id);}));
 $('copy').addEventListener('click',async()=>{
- if(!$('output').value.trim())generate();
+ if(!$('output').value.trim())generate('copy');
  if(!$('output').value.trim())return;
- try{await navigator.clipboard.writeText($('output').value);$('status').textContent='✓ Copied to clipboard'}
- catch{ $('output').focus();$('output').select();document.execCommand('copy');$('status').textContent='Prompt selected / copied if supported'}
+ try{await navigator.clipboard.writeText($('output').value);$('status').textContent='✓ Copied to clipboard';window.bingStudioAnalytics?.track('prompt_copied','clipboard')}
+ catch{ $('output').focus();$('output').select();if(document.execCommand('copy'))window.bingStudioAnalytics?.track('prompt_copied','fallback');$('status').textContent='Prompt selected / copied if supported'}
 });
 $('download').addEventListener('click',()=>{
- if(!$('output').value.trim())generate();
+ if(!$('output').value.trim())generate('download');
  if(!$('output').value.trim())return;
  const blob=new Blob([$('output').value],{type:'text/plain;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
  a.download=($('person').value.trim().replace(/[^a-z0-9-]+/gi,'-')||'portrait')+'-typewriter-prompt.txt';
- document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ document.body.appendChild(a);a.click();window.bingStudioAnalytics?.track('prompt_download_requested','text');a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 });
 </script></body></html>
