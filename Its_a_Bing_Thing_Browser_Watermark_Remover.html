@@ -3,7 +3,7 @@
 <head>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}function hubTrack(name){try{if(typeof gtag==='function')gtag('event',name,{tool_name:'browser_watermark_remover'});}catch(e){}}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -54,7 +54,7 @@ working=new ImageData(out,w,h);
 for(let pass=0;pass<+$('passes').value;pass++){const cur=new Uint8ClampedArray(working.data),dst=new Uint8ClampedArray(cur);for(const idx of maskedIndexes){const x=idx%w,y=(idx/w)|0;let sr=0,sg=0,sb=0,sa=0,n=0;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const p=(ny*w+nx)*4;sr+=cur[p];sg+=cur[p+1];sb+=cur[p+2];sa+=cur[p+3];n++}const p=idx*4;dst[p]=sr/n;dst[p+1]=sg/n;dst[p+2]=sb/n;dst[p+3]=sa/n}working=new ImageData(dst,w,h)}
 mask.fill(0);render()}
 $('repairBtn').onclick=removeMarked;$('undoBtn').onclick=()=>{if(!undo)return;working=new ImageData(new Uint8ClampedArray(undo.data),undo.width,undo.height);undo=null;render()};$('clearMaskBtn').onclick=()=>{if(mask){mask.fill(0);render()}};$('resetBtn').onclick=()=>{if(!original)return;working=new ImageData(new Uint8ClampedArray(original.data),original.width,original.height);mask.fill(0);undo=null;render()};$('baseInput').addEventListener('change',e=>loadFile(e.target.files[0]));
-function exportImage(type){if(!working){alert('Choose an image first.');return}const oldMask=mask;mask=new Uint8Array(canvas.width*canvas.height);render();const name=($('filename').value.trim()||'cleaned-image').replace(/[\\/:*?"<>|]+/g,'-'),q=+$('jpgQuality').value/100,a=document.createElement('a');a.download=`${name}.${type==='image/png'?'png':'jpg'}`;a.href=canvas.toDataURL(type,q);a.click();mask=oldMask;render()}
+function exportImage(type){if(!working){alert('Choose an image first.');return}const oldMask=mask;mask=new Uint8Array(canvas.width*canvas.height);render();const name=($('filename').value.trim()||'cleaned-image').replace(/[\\/:*?"<>|]+/g,'-'),q=+$('jpgQuality').value/100,a=document.createElement('a');a.download=`${name}.${type==='image/png'?'png':'jpg'}`;a.href=canvas.toDataURL(type,q);a.click();hubTrack('download_started');mask=oldMask;render()}
 $('exportPng').onclick=()=>exportImage('image/png');$('exportJpg').onclick=()=>exportImage('image/jpeg');
 })();
 </script>
