@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}function hubTrack(name){try{if(typeof gtag==='function')gtag('event',name,{tool_name:'photo_transformation_studio'});}catch(e){}}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>It's a Bing Thing — AI Photo Transformation Prompt Studio</title>
 <style>
@@ -110,11 +110,11 @@ function build(){
  lines.push('AVOID: Altered identity, distorted anatomy, extra limbs, duplicated subjects, unwanted text or logos'+(avoid?'; '+avoid:'')+'.');
  $('result').value=lines.join('\n\n');$('count').textContent=$('result').value.trim().split(/\s+/).length+' words';
 }
-$('generate').onclick=build;
-$('surprise').onclick=()=>{for(const id of Object.keys(options)){const el=$(id);el.selectedIndex=Math.floor(Math.random()*el.options.length);$('override-'+id).value=''}build()};
+$('generate').onclick=()=>{build();hubTrack('prompt_generated')};
+$('surprise').onclick=()=>{for(const id of Object.keys(options)){const el=$(id);el.selectedIndex=Math.floor(Math.random()*el.options.length);$('override-'+id).value=''}build();hubTrack('prompt_generated')};
 $('reset').onclick=()=>{for(const id of Object.keys(options))$(id).selectedIndex=0;$('custom').value='';$('custom-must').value='';$('custom-avoid').value='';$('custom-notes').value='';for(const id of Object.keys(options))$('override-'+id).value='';$('markText').value='';$('result').value='';$('count').textContent='0 words'};
-$('copy').onclick=async()=>{if(!$('result').value)build();try{await navigator.clipboard.writeText($('result').value);$('copy').textContent='✓ Copied!';setTimeout(()=>$('copy').textContent='📋 Copy Prompt',1800)}catch(e){$('result').select();document.execCommand('copy')}};
-$('download').onclick=()=>{if(!$('result').value)build();const blob=new Blob([$('result').value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='its-a-bing-thing-photo-transformation-prompt.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('copy').onclick=async()=>{if(!$('result').value)build();try{await navigator.clipboard.writeText($('result').value);hubTrack('prompt_copied');$('copy').textContent='✓ Copied!';setTimeout(()=>$('copy').textContent='📋 Copy Prompt',1800)}catch(e){$('result').select();if(document.execCommand('copy'))hubTrack('prompt_copied')}};
+$('download').onclick=()=>{if(!$('result').value)build();const blob=new Blob([$('result').value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='its-a-bing-thing-photo-transformation-prompt.txt';a.click();hubTrack('download_started');setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 build();
 </script></main></body></html>
