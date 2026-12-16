@@ -1,8 +1,32 @@
 <!doctype html>
 <html lang="en"><head>
 <!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
+<script>
+(function(){
+ if(window.bingStudioAnalytics)return;
+ const id='G-KBC4YD3M9Q', app='open_the_box';
+ let consent=false, initialized=false, viewed=false;
+ const allowed={game_started:['new_game'],box_selected:['own_box'],banker_answered:['clue'],box_discarded:['no_deal'],game_completed:['deal','keep','swap'],prompt_copied:['clipboard','fallback'],game_restarted:['restart'],sound_changed:['on','off']};
+ function send(){window.gtag.apply(window,arguments)}
+ function setConsent(value){try{
+  consent=value===true; window['ga-disable-'+id]=!consent;
+  if(!consent){if(initialized)send('consent','update',{analytics_storage:'denied'});return;}
+  if(!initialized){
+   window.dataLayer=window.dataLayer||[];
+   window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
+   send('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+   send('consent','update',{analytics_storage:'granted'});
+   send('js',new Date());
+   send('config',id,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+'/open_the_box',page_referrer:'',page_title:'Open the Box'});
+   if(!document.querySelector('script[src*="googletagmanager.com/gtag/js"]')){const tag=document.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+id;document.head.append(tag);}
+   initialized=true;
+  }else send('consent','update',{analytics_storage:'granted'});
+  if(!viewed){viewed=true;send('event','page_view',{app_name:app,send_to:id});}
+ }catch(e){}}
+ function track(name,method){try{if(consent&&initialized&&Object.prototype.hasOwnProperty.call(allowed,name)&&allowed[name].includes(method))send('event',name,{app_name:app,interaction_method:method,send_to:id});}catch(e){}}
+ window.bingStudioAnalytics={setConsent,track};
+})();
+</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>OPEN THE BOX — Mystery Image Prompt Game</title>
 <style>
 :root{color-scheme:dark;--bg:#080e1c;--panel:#121c32;--gold:#f5ca67;--ink:#f4f5fa;--muted:#aab7ce;--line:#35435d;--cyan:#65d9e8}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26395c 0%,#080e1c 65%);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;min-height:100vh}button{font:inherit;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.4}.wrap{max-width:1170px;margin:auto;padding:24px 18px 60px}header{text-align:center;padding:14px 0 23px}.eyebrow{color:var(--gold);letter-spacing:.26em;font-weight:800;font-size:.73rem}h1{font-size:clamp(2.5rem,7vw,5.3rem);margin:2px 0;letter-spacing:.06em;line-height:1.08;text-shadow:0 0 30px #d7a33a44}.subtitle{color:var(--muted);margin:12px 0 0}.status{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.stat{background:#111c31;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}.stat b{display:block;font-size:1.35rem;color:var(--gold)}.stat span{font-size:.77rem;color:var(--muted)}.game{display:grid;grid-template-columns:minmax(0,1fr) 305px;gap:18px}.stage,.sidebar{border:1px solid var(--line);background:#111b2edb;border-radius:20px;padding:22px}.stage h2,.sidebar h2{margin:0 0 10px;font-size:1.15rem}.instruction{color:#c8d3e5;min-height:47px;line-height:1.5}.boxes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:28px 0 18px}.case{border:0;background:transparent;padding:0;min-height:114px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s}.case:not(:disabled):hover{transform:translateY(-5px)}.case-art{width:min(100%,120px);height:84px;position:relative;background:linear-gradient(140deg,#ffdf87,#ad782a 45%,#f6c862 75%,#81591f);border:3px solid #ffe7a3;border-radius:12px;box-shadow:inset 0 0 0 5px #80541d55,0 9px 0 #614315,0 15px 20px #0007;display:grid;place-items:center;color:#21190d;font-size:2rem;font-weight:950;text-shadow:0 1px #ffe6a4}.case-art:before{content:"";position:absolute;top:0;bottom:0;left:48%;width:4px;background:#6c471b99}.case-art:after{content:"◆";position:absolute;top:41%;left:50%;transform:translate(-50%,-50%);font-size:.7rem;color:#ffe9a9;background:#6a4b1e;padding:3px 6px;border-radius:3px}.case-art strong{z-index:1;background:#ffdf91;padding:2px 9px;border:2px solid #63411b;border-radius:5px}.case small{color:#d6deee;font-size:.78rem;font-weight:700}.case.mine .case-art{outline:4px solid #66d8e6;outline-offset:4px}.case.mine small{color:var(--cyan)}.case.opened .case-art{background:linear-gradient(145deg,#263149,#151d2d);border-color:#45526b;box-shadow:none;color:#8794a8}.case.opened .case-art:before,.case.opened .case-art:after{display:none}.case.opened small{color:#8590a5}.case.opened{opacity:.65}.case.last .case-art{outline:3px solid #eaa4ff;outline-offset:3px}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.btn{border:1px solid #f4d88d;background:linear-gradient(#fbe09b,#d8a94d);color:#1e1b18;padding:12px 17px;border-radius:11px;font-weight:850}.btn.secondary{background:#24344d;color:#e9f1ff;border-color:#4c607f}.btn.danger{background:#4d243b;color:#ffe2ef;border-color:#94516e}.banker{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #526383;border-radius:14px;background:linear-gradient(120deg,#1e2e4b,#17213a);margin-bottom:16px}.phone{font-size:2.4rem}.banker b{color:var(--gold)}.banker small{display:block;color:var(--muted);margin-top:3px}.phone.ringing{animation:ring .45s infinite alternate}@keyframes ring{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}.side-section{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.side-section p{font-size:.88rem;color:#c5d0e0;line-height:1.55}.clues{max-height:230px;overflow:auto}.clue{font-size:.82rem;border-left:3px solid var(--gold);padding:7px 9px;background:#ffffff09;margin:8px 0;line-height:1.45}.tiny{font-size:.77rem;color:var(--muted)}.modal-wrap{position:fixed;inset:0;background:#03060bd9;z-index:20;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}.modal{width:min(100%,630px);background:linear-gradient(160deg,#1b2b46,#10182b);border:2px solid #bd9550;border-radius:22px;box-shadow:0 30px 80px #000b;padding:26px;max-height:94vh;overflow:auto}.modal h2{font-size:1.7rem;margin:0 0 10px;color:var(--gold)}.modal p{line-height:1.6;color:#e1e9f6}.prompt{background:#091323;border:1px solid #4d5c77;padding:16px;border-radius:12px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}.modal .controls{margin-top:18px}.hidden{display:none!important}.rules{margin-top:18px;color:#9eacc3;font-size:.82rem;line-height:1.6}.tag{display:inline-block;padding:4px 9px;border:1px solid #6e5c36;color:var(--gold);border-radius:20px;font-size:.72rem;font-weight:800;margin-bottom:10px}.footer{text-align:center;color:#7c8ba5;font-size:.8rem;margin-top:24px}@media(max-width:760px){.game{grid-template-columns:1fr}.boxes{gap:11px}.stage,.sidebar{padding:16px}.case{min-height:92px}.case-art{height:65px;font-size:1.4rem}.stat{padding:10px 5px}.stat b{font-size:1.12rem}.modal{padding:19px}}
@@ -177,12 +201,13 @@ function pickFreshBoxes(){
  saveIds(LAST_KEY,chosen);
  return chosen;
 }
+function trackBox(name,method){try{window.bingStudioAnalytics.track(name,method)}catch(e){}}
 function start(){let ids=pickFreshBoxes();game={boxes:ids.map(i=>({prompt:POOL[i],opened:false})),mine:null,phase:'choose',openedRound:0,round:0,revealed:0,clues:[],callCount:0};closeModal();render();$('banker-status').textContent='Waiting for your choice…';$('banker-sub').textContent='Pick one of the 22 boxes.';}
 function render(){let left=game.boxes.filter(b=>!b.opened).length;$('remaining').textContent=left;$('mybox').textContent=game.mine===null?'NOT CHOSEN':'#'+(game.mine+1);let owned=$('owned-box-panel');owned.classList.toggle('hidden',game.mine===null);if(game.mine!==null)$('owned-box-art').textContent=''+(game.mine+1);$('round').textContent=game.phase==='choose'?'READY':game.phase==='ended'?'FINISHED':String(Math.min(game.round+1,20))+' / 20';$('collection').textContent=game.phase==='ended'?'Your winning prompt is shown in the final result.':'Unchosen prompts stay hidden. Only your winning prompt will be revealed.';let boxes=$('boxes');boxes.replaceChildren();game.boxes.forEach((b,i)=>{if(i===game.mine)return;let btn=document.createElement('button');btn.className='case'+(b.opened?' opened':'')+(game.mine===i?' mine':'');btn.disabled=b.opened||game.phase==='ended'||game.phase==='banker'||(game.mine===i);btn.setAttribute('aria-label',`Box ${i+1}${b.opened?', opened':''}${game.mine===i?', your box':''}`);let art=document.createElement('div');art.className='case-art';let num=document.createElement('strong');num.textContent=b.opened?'✓':i+1;art.append(num);let small=document.createElement('small');small.textContent=b.opened?'OPENED':game.mine===i?'YOUR BOX':'MYSTERY';btn.append(art,small);btn.onclick=()=>choose(i);boxes.append(btn)});$('instruction').textContent=game.phase==='choose'?'FIRST: Click one of the 22 boxes to make it YOUR OWN. It will move to the YOUR OWN BOX area and remain sealed.':game.phase==='opening'?`Open ONE other box. The Banker will ring before it opens. Its prompt stays secret if discarded.`:game.phase==='banker'?"☎ Answer the Banker before opening another box.":game.phase==='final'?'Only your box and one other remain. Make your final choice.':'Game finished! Start a new game to reshuffle all prompts.';}
 function choose(i){
  if(game.phase==='choose'){
   game.mine=i;game.phase='opening';game.round=0;game.openedRound=0;
-  game.pendingBox=null;beep(770,.18);render();return;
+  game.pendingBox=null;beep(770,.18);render();trackBox('game_started','new_game');trackBox('box_selected','own_box');return;
  }
  if(game.phase!=='opening'||i===game.mine||game.boxes[i].opened)return;
  // Selecting a box triggers the phone; do not reveal it until the call is over.
@@ -195,6 +220,7 @@ function openPendingBox(){
  game.pendingBox=null;
  game.boxes[i].opened=true;game.revealed++;game.openedRound++;
  beep(490,.15);render();
+ trackBox('box_discarded','no_deal');
  showDiscardedBox(i,()=>{
   if(game.boxes.filter((b,j)=>!b.opened&&j!==game.mine).length===1){
    game.phase='final';render();finalChoice();
@@ -212,7 +238,7 @@ function showDiscardedBox(i,next){
  'This box has been eliminated. Its image prompt stays secret — you do not receive it.',
  [{label:'Continue',action:()=>{closeModal();next()}}]);
 }
-function fallbackCopy(s){let t=document.createElement('textarea');t.value=s;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.append(t);t.focus();t.select();t.setSelectionRange(0,t.value.length);try{document.execCommand('copy')}catch(e){}t.remove()}
+function fallbackCopy(s){let t=document.createElement('textarea');t.value=s;t.setAttribute('readonly','');t.style.cssText='position:fixed;left:0;top:0;opacity:0;font-size:16px';document.body.append(t);t.focus();t.select();t.setSelectionRange(0,t.value.length);try{if(document.execCommand('copy'))trackBox('prompt_copied','fallback')}catch(e){}t.remove()}
 const clueKinds=[{name:'subject',fn:p=>{let m=p.match(/^(.+?) (?:at sunrise|beneath|in a|inside|under|among|on a|at the edge)/i);return m?m[1]:'an unusual subject'}},{name:'mood',fn:p=>{let words=['cinematic','whimsical','gothic','surreal','retro','photorealism','watercolor','anime','oil painting','art deco','claymation'];return words.find(w=>p.toLowerCase().includes(w))||'imaginative'}},{name:'setting',fn:p=>{let s=p.split(',')[0];return s.slice(Math.max(0,s.indexOf(' at ')+1)).slice(-65)}}];
 function bankerCall(){
  if(game.mine===null||game.pendingBox===null||game.pendingBox===undefined)return;
@@ -226,7 +252,7 @@ function bankerCall(){
  [{label:'☎ Answer the phone',action:answerBankerCall}]);
 }
 function answerBankerCall(){
- if(game.phase!=='banker')return;
+ if(game.phase!=='banker'||game.offerPending)return;
  $('phone').classList.remove('ringing');
  // Each prompt is generated from one of 50 fixed subjects. Identify that exact
  // subject by its position in the source pool, not by broad keyword matching
@@ -245,17 +271,18 @@ function answerBankerCall(){
  showModal('☎ FINAL CALL','The Banker — Final Decision',body,[{label:'Make final choice',action:()=>{game.phase='final';render();finalChoice()}}]);return;}
  // The Banker's clue and DEAL prize refer to the SAME selected box.
  // This prevents a clue about one prompt being followed by an unrelated prize.
- game.offer=selectedPrompt;
+ game.offer=selectedPrompt;game.offerPending=true;
  let q=document.createElement('p');q.textContent="The Banker’s clue refers to the box you selected. DEAL: take that box’s mystery prompt and finish. NO DEAL: discard that box without revealing its prompt and continue. Your own box stays sealed.";body.append(q);
  showModal('☎ BANKER OFFER',`Deal or No Deal? — Round ${game.round+1}`,body,[
  {label:'DEAL — take this box’s prompt',action:acceptDeal},
- {label:'NO DEAL — discard this box',action:finishCall,secondary:true}]);
+ {label:'NO DEAL — discard this box',action:finishCall,secondary:true}]);trackBox('banker_answered','clue');
 }
-function acceptDeal(){game.phase='ended';render();let body=document.createElement('div');let p=document.createElement('p');p.textContent='You accepted the mystery prompt from the box the Banker just described:';body.append(p,promptNode(game.offer));showModal('🤝 DEAL','You made a Deal!',body,[{label:'📋 Copy winning prompt',action:()=>copyPrompt(game.offer)},{label:'↻ New game',action:start,secondary:true}]);}
-function copyPrompt(s){if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(s).catch(()=>fallbackCopy(s));else fallbackCopy(s)}
-function finishCall(){$('phone').classList.remove('ringing');$('banker-status').textContent='No Deal';$('banker-sub').textContent='Opening your selected box.';closeModal();openPendingBox()}
+function acceptDeal(){if(game.phase!=='banker'||!game.offerPending)return;game.offerPending=false;game.phase='ended';render();let body=document.createElement('div');let p=document.createElement('p');p.textContent='You accepted the mystery prompt from the box the Banker just described:';body.append(p,promptNode(game.offer));showModal('🤝 DEAL','You made a Deal!',body,[{label:'📋 Copy winning prompt',action:()=>copyPrompt(game.offer)},{label:'↻ New game',action:start,secondary:true}]);trackBox('game_completed','deal');}
+function copyPrompt(s){if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(s).then(()=>trackBox('prompt_copied','clipboard')).catch(()=>fallbackCopy(s));else fallbackCopy(s)}
+function finishCall(){if(game.phase!=='banker'||!game.offerPending)return;game.offerPending=false;$('phone').classList.remove('ringing');$('banker-status').textContent='No Deal';$('banker-sub').textContent='Opening your selected box.';closeModal();openPendingBox()}
 function finalChoice(){let other=game.boxes.findIndex((b,i)=>!b.opened&&i!==game.mine);let body=document.createElement('div');let p=document.createElement('p');p.textContent=`Two sealed boxes remain: your box ${game.mine+1} and box ${other+1}. This is your FINAL choice. Keep your own, or swap with box ${other+1}?`;body.append(p);showModal('THE GRAND FINALE','Keep or swap?',body,[{label:`🔒 Keep box ${game.mine+1}`,action:()=>endGame(game.mine,other)},{label:`🔄 Take box ${other+1}`,action:()=>endGame(other,game.mine),secondary:true}])}
 function endGame(chosen,unchosen){
+ if(game.phase!=='final')return;
  game.phase='ended';game.revealed++;render();beep(880,.4);
  let body=document.createElement('div');
  let p=document.createElement('p');p.textContent=`You won the image prompt in box ${chosen+1}!`;body.append(p,promptNode(game.boxes[chosen].prompt));
@@ -263,7 +290,7 @@ function endGame(chosen,unchosen){
  showModal('GAME OVER','Your winning prompt!',body,[
  {label:'Copy my winning prompt',action:()=>copyPrompt(game.boxes[chosen].prompt)},
  {label:'Play again',action:start,secondary:true}]);
- $('banker-status').textContent='Game complete!';$('banker-sub').textContent='The banker will return next game.';
+ $('banker-status').textContent='Game complete!';$('banker-sub').textContent='The banker will return next game.';trackBox('game_completed',chosen===game.mine?'keep':'swap');
 }
-$('restart').onclick=()=>{if(game?.phase!=='choose'&&game?.phase!=='ended'&&!confirm('Start a new game? Your current game will be lost.'))return;start()};$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Sound On':'🔇 Sound Off';if(soundOn)beep(660,.12)};start();
+$('restart').onclick=()=>{if(game?.phase!=='choose'&&game?.phase!=='ended'&&!confirm('Start a new game? Your current game will be lost.'))return;start();trackBox('game_restarted','restart')};$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊 Sound On':'🔇 Sound Off';if(soundOn)beep(660,.12);trackBox('sound_changed',soundOn?'on':'off')};start();
 </script></body></html>
