@@ -119,6 +119,7 @@ function nextScene(){
   try{localStorage.setItem(DECK_KEY,JSON.stringify(deck))}catch(e){}
   return scenes[index];
 }
+function trackPartyBooth(eventName){try{if(typeof gtag==='function')gtag('event',eventName,{tool_name:'party_booth'});}catch(e){}}
 function generate(){
   const r=nextScene();
   current=r;
@@ -161,8 +162,9 @@ FINAL PRIORITIES
 7. Full colour only: NEVER black-and-white, monochrome, grayscale or desaturated.
 8. No giant signs, no invented crowd, no repeated showman costume and no elaborate story scene.`;
   copy.disabled=false;again.disabled=false;
+  trackPartyBooth('prompt_generated');
 } 
-make.addEventListener('click',generate);again.addEventListener('click',generate);copy.addEventListener('click',async()=>{let copied=false;try{await navigator.clipboard.writeText(prompt.value);copied=true}catch(e){try{prompt.select();copied=document.execCommand('copy')}catch(e){}}const help=document.getElementById('partyHelp'),manual=document.getElementById('partyManual');document.getElementById('partyCopyStatus').textContent=copied?'Your AI prompt has been copied!':'Automatic copying was blocked. Select and copy the prompt below first.';manual.hidden=copied;manual.value=prompt.value;help.showModal();if(!copied){manual.focus();manual.select()}});
+make.addEventListener('click',generate);again.addEventListener('click',generate);copy.addEventListener('click',async()=>{let copied=false;try{await navigator.clipboard.writeText(prompt.value);copied=true}catch(e){try{prompt.select();copied=document.execCommand('copy')}catch(e){}}if(copied)trackPartyBooth('prompt_copied');const help=document.getElementById('partyHelp'),manual=document.getElementById('partyManual');document.getElementById('partyCopyStatus').textContent=copied?'Your AI prompt has been copied!':'Automatic copying was blocked. Select and copy the prompt below first.';manual.hidden=copied;manual.value=prompt.value;help.showModal();if(!copied){manual.focus();manual.select()}});
 
 (()=>{let enabled=true,ctx;try{enabled=localStorage.getItem('bing-booth-sound')!=='off'}catch(e){}const toggle=document.getElementById('soundToggle');function update(){toggle.textContent=enabled?'🔊 Sound on':'🔇 Sound off';toggle.setAttribute('aria-pressed',String(enabled))}update();
 function play(kind){if(!enabled)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=ctx||new AC();if(ctx.state==='suspended')ctx.resume().catch(()=>{});const t=ctx.currentTime;function tone(a,b,start,duration,type='sine',vol=.09){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(a,t+start);o.frequency.exponentialRampToValueAtTime(b,t+start+duration);g.gain.setValueAtTime(.001,t+start);g.gain.exponentialRampToValueAtTime(vol,t+start+.015);g.gain.exponentialRampToValueAtTime(.001,t+start+duration);o.connect(g);g.connect(ctx.destination);o.start(t+start);o.stop(t+start+duration+.01)}if(kind==='make'){tone(180,650,0,.19,'triangle');tone(660,990,.18,.13);tone(990,1320,.30,.19)}else if(kind==='again'){tone(480,170,0,.13,'triangle');tone(170,850,.12,.24,'triangle')}else if(kind==='copy'){tone(660,660,0,.12);tone(990,990,.12,.22)}else{tone(520,720,0,.12)}}catch(e){}}
