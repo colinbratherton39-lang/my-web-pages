@@ -3,7 +3,7 @@
 <head>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}function hubTrack(name){try{if(typeof gtag==='function')gtag('event',name,{tool_name:'browser_watermark_studio'});}catch(e){}}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -506,7 +506,7 @@
     const link=document.createElement("a");
     link.download=`${filename}.${type==="image/png"?"png":"jpg"}`;
     link.href=canvas.toDataURL(type,quality);
-    link.click();
+    link.click();hubTrack('download_started');
     draw(true);
   }
   $("exportPng").onclick=()=>exportImage("image/png");
