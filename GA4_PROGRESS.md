@@ -2,7 +2,7 @@
 
 Branch: main | Measurement ID: G-KBC4YD3M9Q | Audit: 2026-12-16
 
-Next scheduled: `premium-pinball-prompt-creater.html`.
+Next scheduled: `kula-world.html` (scope review before editing).
 
 All 58 HTML files scanned for measurement ID and event-name indicators. Existing instrumentation is not proof of complete handler coverage or live delivery. User reports 21 prior completions; exact historical mapping is not established. Never overwrite existing tracking without inspecting handlers. HOOPS and Emoji Prompt Machine must remain untouched.
 
@@ -13,7 +13,7 @@ All 58 HTML files scanned for measurement ID and event-name indicators. Existing
 - [x] `subject_roulette.html` — completed per user; protected
 - [x] `santa-naughty-or-nice.html` — completed per user; protected
 - [x] `prompt_kingdom_no_counts_final.html.html` — completed per user; protected
-- [ ] `premium-pinball-prompt-creater.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
+- [x] `premium-pinball-prompt-creater.html` — action handlers inspected and instrumented: game_started, game_completed, prompt_generated, prompt_copied (successful clipboard paths only); commit `ebda5e6eb19ec24b7314a1ea1785e09e34f06834`; static verification only, live GA4 unverified
 - [ ] `kula-world.html` — no measurement ID detected; scope review
 - [ ] `kentucky_camel_derby_arabian.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
 - [ ] `its_a_bing_thing_stars_and_stripes_deluxe.html` — outstanding candidate: no standard action event indicators detected; verify other hooks before editing
