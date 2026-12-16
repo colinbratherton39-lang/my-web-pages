@@ -3,7 +3,7 @@
 <head>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
-<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}function hubTrack(name){try{if(typeof gtag==='function')gtag('event',name,{tool_name:'all_occasion_card_creator'});}catch(e){}}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -75,10 +75,10 @@ OUTPUT: One finished ${occasion} greeting card front design, ready to print or s
 $('status').textContent=`Card prompt ready: ${occasion} — variation ${variation}.`}
 $('png').onclick=()=>{format='PNG';$('png').classList.add('active');$('jpeg').classList.remove('active');$('formatHint').textContent='Full-background, print-ready PNG card artwork (not transparent).';generate()};
 $('jpeg').onclick=()=>{format='JPEG';$('jpeg').classList.add('active');$('png').classList.remove('active');$('formatHint').textContent='Full-background JPEG card artwork (not transparent).';generate()};
-$('generate').onclick=()=>{variation=1;generate()};$('variation').onclick=()=>{variation++;generate()};
-$('random').onclick=()=>{$('custom').value='';sel.selectedIndex=Math.floor(Math.random()*(occasions.length-1));variation=1;generate()};
+$('generate').onclick=()=>{variation=1;generate();hubTrack('prompt_generated')};$('variation').onclick=()=>{variation++;generate();hubTrack('prompt_generated')};
+$('random').onclick=()=>{$('custom').value='';sel.selectedIndex=Math.floor(Math.random()*(occasions.length-1));variation=1;generate();hubTrack('prompt_generated')};
 $('clear').onclick=()=>{for(const id of ['custom','recipient','greeting','message'])$(id).value='';variation=1;generate()};
-$('copy').onclick=async()=>{if(!out.value)generate();try{await navigator.clipboard.writeText(out.value);$('status').textContent='Card prompt copied.'}catch(e){out.focus();out.select();document.execCommand('copy');$('status').textContent='Card prompt selected/copied.'}};
+$('copy').onclick=async()=>{if(!out.value)generate();try{await navigator.clipboard.writeText(out.value);hubTrack('prompt_copied');$('status').textContent='Card prompt copied.'}catch(e){out.focus();out.select();if(document.execCommand('copy'))hubTrack('prompt_copied');$('status').textContent='Card prompt selected/copied.'}};
 sel.onchange=()=>{variation=1;generate()};for(const id of ['custom','recipient','greeting','message','style','size'])$(id).addEventListener('change',()=>{variation=1;generate()});generate();
 </script>
 </body></html>
