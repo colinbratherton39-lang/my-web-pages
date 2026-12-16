@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Santa's Naughty or Nice List – Group Activity</title>
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}function hubTrack(name){try{gtag('event',name,{tool_name:'santa_naughty_or_nice'});}catch(e){}}gtag('js',new Date());gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#053a2c;color:#4b2b17;font-family:Georgia,serif}
 .scroll{width:min(100%,1450px);margin:auto;min-height:100vh;padding:10% 16% 13%;background:#f8e2ad url('Blank_20Festive_20Christmas_20Parchment.webp') center top/100% 100% no-repeat}
@@ -55,17 +58,17 @@ if(!name.toLocaleLowerCase().includes(query))return;
 const id='m'+i,row=document.createElement('label'),cb=document.createElement('input'),span=document.createElement('span');
 row.className='member'+(ticks[id]?' confirmed':'');cb.type='checkbox';cb.checked=!!ticks[id];cb.disabled=!online||!!ticks[id];cb.setAttribute('aria-label','Confirm '+name);
 span.className='name';span.textContent=(i+1)+'. '+name;
-cb.addEventListener('change',()=>{cb.checked=false;pending={id,name};$('candidate').textContent=name;dialog.showModal()});
+cb.addEventListener('change',()=>{cb.checked=false;pending={id,name};$('candidate').textContent=name;dialog.showModal();hubTrack('confirmation_opened')});
 row.append(cb,span);
 if(ticks[id]){const check=document.createElement('span');check.className='check';check.textContent='✔';row.append(check)}
 root.append(row)});update();dismissLoading()}
 $('search').addEventListener('input',render);
-$('cancel').onclick=()=>{pending=null;dialog.close()};
+$('cancel').onclick=()=>{pending=null;dialog.close();hubTrack('confirmation_cancelled')};
 dialog.addEventListener('close',()=>{pending=null});
 $('confirm').onclick=async()=>{
 if(!pending)return;const {id,name}=pending;pending=null;dialog.close();if(ticks[id])return;
 if(!online){mode.textContent='Shared database unavailable. Please try again later.';return}
-try{$('confirm').disabled=true;await cloud.set(id,name)}catch(e){mode.textContent='Confirmation could not be saved. Please try again. '+(e?.message||'');}finally{$('confirm').disabled=false}};
+try{$('confirm').disabled=true;await cloud.set(id,name);hubTrack('member_confirmed')}catch(e){hubTrack('confirmation_failed');mode.textContent='Confirmation could not be saved. Please try again. '+(e?.message||'');}finally{$('confirm').disabled=false}};
 if(FIREBASE_CONFIG){
 try{
 const [{initializeApp},{getFirestore,collection,doc,getDocs,setDoc,onSnapshot,serverTimestamp},{getAuth,signInAnonymously}]=await Promise.all([
