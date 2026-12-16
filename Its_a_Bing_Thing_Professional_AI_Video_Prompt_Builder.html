@@ -391,7 +391,7 @@
         </div>
 
         <div class="toolbar">
-          <button class="primary" onclick="buildPrompt()">Generate Professional Prompt</button>
+          <button class="primary" onclick="buildPrompt();hubTrack('prompt_generated')">Generate Professional Prompt</button>
           <button class="ghost" onclick="randomIdea()">Inspire Me</button>
         </div>
       </div>
@@ -443,6 +443,7 @@ function selectedTags(){
   return [...document.querySelectorAll('.chip.active')].map(x=>x.textContent.trim());
 }
 
+function hubTrack(name){try{if(typeof gtag==='function')gtag('event',name,{tool_name:'video_prompt_builder'});}catch(e){}}
 function buildPrompt(){
   const subject = val('subject') || 'A clearly defined primary subject';
   const action = val('action') || 'performs a natural, visually readable action';
@@ -475,8 +476,9 @@ Target model: ${val('model')}. Aspect ratio: ${val('ratio')}. Duration: ${val('d
   $('mQuality').textContent = val('quality').split(' ').slice(0,2).join(' ');
 }
 
-function copyPrompt(){
-  navigator.clipboard.writeText($('output').textContent);
+async function copyPrompt(){
+  try { await navigator.clipboard.writeText($('output').textContent); hubTrack('prompt_copied'); }
+  catch(e) { return; }
   const btn = event.currentTarget;
   const old = btn.textContent;
   btn.textContent = 'Copied';
