@@ -127,17 +127,18 @@ Ultra-clean high-resolution illustration, sharp edges, print-ready appearance, e
 IMPORTANT OUTPUT RULE:
 Generate ONLY 4 completely new ${theme} sticker designs for the current page. Never repeat any previously generated design or subject. Do not add text to the artwork. ${ending}`
 }
-function generate(){const t=activeTheme();out.value=promptFor(t,variation);status.textContent=`Prompt generated for “${t}”.`;}
+function trackStickerEvent(name){if(typeof gtag==='function')gtag('event',name,{app_name:'PNG Sticker Creator',output_format:outputFormat});}
+function generate(track=true){const t=activeTheme();out.value=promptFor(t,variation);status.textContent=`Prompt generated for “${t}”.`;if(track)trackStickerEvent('prompt_generated');}
 document.getElementById('png').onclick=()=>{outputFormat='png';document.getElementById('png').classList.add('active');document.getElementById('jpeg').classList.remove('active');document.getElementById('formatHint').textContent='PNG adds true transparent alpha-channel instructions to the prompt.';generate()};
 document.getElementById('jpeg').onclick=()=>{outputFormat='jpeg';document.getElementById('jpeg').classList.add('active');document.getElementById('png').classList.remove('active');document.getElementById('formatHint').textContent='JPEG removes all PNG/transparency requirements and asks for a clean solid background.';generate()};
 document.getElementById('generate').onclick=()=>{variation=1;generate()};
 document.getElementById('variation').onclick=()=>{variation++;generate()};
 document.getElementById('random').onclick=()=>{custom.value='';sel.selectedIndex=Math.floor(Math.random()*themes.length);variation=1;generate()};
-document.getElementById('clear').onclick=()=>{custom.value='';variation=1;generate()};
-document.getElementById('copy').onclick=async()=>{if(!out.value)generate();try{await navigator.clipboard.writeText(out.value);status.textContent='Prompt copied to clipboard.'}catch(e){out.select();document.execCommand('copy');status.textContent='Prompt copied to clipboard.'}};
+document.getElementById('clear').onclick=()=>{custom.value='';variation=1;generate(false)};
+document.getElementById('copy').onclick=async()=>{if(!out.value)generate();try{await navigator.clipboard.writeText(out.value);status.textContent='Prompt copied to clipboard.';trackStickerEvent('prompt_copied')}catch(e){out.select();if(document.execCommand('copy')){status.textContent='Prompt copied to clipboard.';trackStickerEvent('prompt_copied')}else{status.textContent='Copy failed. Please copy the prompt manually.'}}};
 sel.onchange=()=>{variation=1;generate()};
 custom.addEventListener('keydown',e=>{if(e.key==='Enter'){variation=1;generate()}});
-generate();
+generate(false);
 </script>
 </body>
 </html>
