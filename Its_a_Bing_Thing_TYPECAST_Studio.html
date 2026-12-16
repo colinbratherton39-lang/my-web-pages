@@ -1,42 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google Analytics 4: consent-gated, application-specific instrumentation -->
+<!-- Google Analytics 4: play counts only -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KBC4YD3M9Q"></script>
 <script>
-(function(w,d){
-  'use strict';
-  if(w.bingStudioAnalytics)return;
-  const id='G-KBC4YD3M9Q', app='typecast_studio';
-  let granted=false, started=false;
-  const allowed=new Set(['prompt_generated','prompt_copied','prompt_download_requested','design_settings_changed','generation_blocked']);
-  function consent(value){try{
-    granted=value===true;
-    w['ga-disable-'+id]=!granted;
-    if(!granted&&!started)return;
-    w.dataLayer=w.dataLayer||[];
-    w.gtag=w.gtag||function(){w.dataLayer.push(arguments);};
-    if(!started){
-      w.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
-    }
-    w.gtag('consent','update',{analytics_storage:granted?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
-    if(!granted||started)return;
-    started=true;
-    w.gtag('js',new Date());
-    w.gtag('config',id,{allow_google_signals:false,allow_ad_personalization_signals:false,send_page_view:false,page_location:location.origin+location.pathname,page_referrer:'',app_name:app});
-    if(!d.querySelector('script[src*="googletagmanager.com/gtag/js"]')){
-      const tag=d.createElement('script');tag.async=true;tag.src='https://www.googletagmanager.com/gtag/js?id='+id;d.head.appendChild(tag);
-    }
-    w.gtag('event','page_view',{send_to:id,app_name:app});
-  }catch(e){}}
-  function track(name,method){try{
-    if(!granted||!started||!allowed.has(name))return;
-    const params={app_name:app,send_to:id};
-    if(['button','keyboard','copy','download','clipboard','fallback','text','view','paper','ratio','colourMode','daily_limit','missing_subject'].includes(method))params.interaction_method=method;
-    w.gtag('event',name,params);
-  }catch(e){}}
-  w.bingStudioAnalytics={setConsent:consent,track:track};
-  w['ga-disable-'+id]=true;
-})(window,document);
+window.dataLayer=window.dataLayer||[];
+function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());
+gtag('config','G-KBC4YD3M9Q',{allow_google_signals:false,allow_ad_personalization_signals:false});
+window.bingStudioAnalytics={track:function(name){if(name!=='prompt_generated')return;try{gtag('event',name,{app_name:'typecast_studio'});}catch(e){}}};
 </script>
 
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
