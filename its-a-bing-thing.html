@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>It’s a Bing Thing 🎉 — Daily theme days</title>
+<style>
+:root{color-scheme:light;--purple:#512b81;--deep:#291840;--muted:#685d77;--green:#126a49;--line:#e7dfed;--bg:#f7f4fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--deep);font-size:16px}
+header{background:var(--purple);color:white;padding:36px 20px 58px;text-align:center}
+.logo{display:inline-grid;place-items:center;background:#7647ab;border:1px solid #ffffff38;border-radius:20px;width:58px;height:58px;font-size:32px;margin-bottom:12px}
+h1{margin:0;font-size:clamp(32px,6vw,48px);letter-spacing:-1.8px;line-height:1.1}
+header p{margin:12px 0 0;color:#ede4fa;font-size:17px}
+main{max-width:700px;margin:-27px auto 0;padding:0 16px 32px}
+.card{background:white;border:1px solid var(--line);border-radius:20px;box-shadow:0 7px 25px #2918400a;padding:24px;margin-bottom:16px}
+h2{font-size:21px;margin:0 0 8px;letter-spacing:-.5px}
+p{line-height:1.5}
+.hint{color:var(--muted);font-size:14px;margin:0 0 18px}
+form{display:flex;gap:10px;margin-top:12px}
+label[for="name"]{font-weight:650;font-size:14px}
+input[type=text]{min-width:0;flex:1;font:inherit;padding:13px;border:1px solid #c9bfd3;border-radius:10px;color:var(--deep);background:#fff}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;font-weight:650;padding:12px 18px}
+button.primary{background:var(--purple);color:white}
+button:hover{filter:brightness(.96)}button:focus-visible,input:focus-visible{outline:3px solid #a68acb;outline-offset:3px}
+.section-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.count{color:var(--purple);font-size:13px;font-weight:650;white-space:nowrap}
+.day{display:flex;align-items:center;gap:13px;padding:15px 12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;min-height:70px;cursor:pointer}
+.day.mine{background:#f1eafa;border-color:#b59bd6}
+.day.taken{background:#f5f4f6;cursor:default}
+.day input{width:23px;height:23px;flex:none;accent-color:var(--purple);margin:0;cursor:pointer}
+.day input:disabled{cursor:default}
+.day-text{flex:1;min-width:0}
+.day-name{font-weight:700;display:block}
+.day-status{display:block;color:var(--muted);font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.badge{font-size:12px;font-weight:700;padding:6px 9px;border-radius:8px;white-space:nowrap;color:var(--green);background:#e7f5ee}
+.mine .badge{background:#ddcdf2;color:var(--purple)}.taken .badge{background:#e8e4eb;color:#5c5167}
+.notice{font-size:14px;color:var(--green);min-height:22px;margin:12px 0 0;overflow-wrap:anywhere}
+.notice.error{color:#a12b34}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 8px}
+@media(max-width:440px){.card{padding:17px}header{padding-top:28px}form{flex-wrap:wrap}form button{width:100%}form input{width:100%;flex-basis:100%}.badge{font-size:11px;padding:5px 7px}}
+</style>
+</head>
+<body>
+<header><h1>It’s a Bing Thing 🎉</h1><p>Daily theme days</p></header>
+<main>
+<section class="card" aria-labelledby="name-title">
+<h2 id="name-title">Enter your name</h2>
+<p class="hint">Then tick the day or days you want. Use the same name to release a day.</p>
+<label for="name">Your name</label>
+<form id="name-form"><input id="name" type="text" placeholder="e.g. Colin" maxlength="80" autocomplete="off" required><button class="primary" type="submit">Select days</button></form>
+<p id="active-name" class="notice" role="status"></p>
+</section>
+<section class="card" aria-labelledby="days-title">
+<div class="section-top"><h2 id="days-title">Choose your days</h2><span id="count" class="count"></span></div>
+<p class="hint" id="instructions">Enter your name above to start.</p>
+<div id="days"></div>
+<p class="notice" id="message" role="status" aria-live="polite"></p>
+</section>
+<footer>Saved online and shared with everyone using this link.</footer>
+</main>
+<script>
+'use strict';
+const api='https://its-a-bing-thing-theme-days.manuforever.chatgpt.site/api/allocations';
+const weekdays=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const input=document.getElementById('name'), list=document.getElementById('days'), notice=document.getElementById('message');
+let active='', allocations={}, ready=false, busy=false, readVersion=0;
+try{active=localStorage.getItem('bing-theme-name')||'';input.value=active}catch{}
+const equal=(a,b)=>a.toLocaleLowerCase('en-GB')===b.toLocaleLowerCase('en-GB');
+function show(message,error=false){notice.textContent=message;notice.classList.toggle('error',error)}
+function render(){
+  document.getElementById('active-name').textContent=active?'Selecting days for '+active:'';
+  document.getElementById('instructions').textContent=!ready?'Connecting to shared allocations…':active?'Tick an available day to book it. Untick your own day to release it.':'Enter your name above to start.';
+  document.getElementById('count').textContent=ready?Object.keys(allocations).length+' of 7 allocated':'';
+  list.replaceChildren();
+  weekdays.forEach(day=>{
+    const owner=allocations[day]||'',mine=Boolean(active&&owner&&equal(active,owner)),taken=Boolean(owner&&!mine);
+    const row=document.createElement('label');row.className='day'+(mine?' mine':taken?' taken':'');
+    const box=document.createElement('input');box.type='checkbox';box.checked=Boolean(owner);box.disabled=!ready||busy||!active||taken;
+    box.setAttribute('aria-label',day+(owner?' allocated to '+owner:' available'));
+    const info=document.createElement('span');info.className='day-text';
+    const title=document.createElement('span');title.className='day-name';title.textContent=day;
+    const detail=document.createElement('span');detail.className='day-status';detail.textContent=!ready?'Loading…':owner?'Allocated to '+owner:'Nobody has selected this day';
+    info.append(title,detail);
+    const badge=document.createElement('span');badge.className='badge';badge.textContent=!ready?'Loading':mine?'Your day':taken?'Taken':'Available';
+    row.append(box,info,badge);box.addEventListener('change',()=>changeDay(day,box.checked));list.append(row);
+  });
+}
+async function refresh(){
+  if(busy)return;
+  const version=++readVersion;
+  try{
+    const r=await fetch(api,{cache:'no-store'});
+    const data=await r.json();
+    if(!r.ok)throw Error(data.error||'Could not connect.');
+    if(version!==readVersion||busy)return;
+    const wasReady=ready;allocations=data.allocations;ready=true;render();if(!wasReady)show('Shared allocations connected.');
+  }catch(e){if(version===readVersion&&!busy){ready=false;render();show('Cannot connect to shared storage. Trying again…',true)}}
+}
+async function changeDay(day,claim){
+  if(!ready||busy||!active)return;
+  const name=active;busy=true;++readVersion;render();show('Saving…');
+  try{
+    const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({day,name,claim})});
+    const data=await r.json();
+    if(data.allocations)allocations=data.allocations;
+    if(!r.ok)throw Error(data.error||'Could not save.');
+    show(claim?day+' allocated to '+name+'. Saved for everyone.':day+' released. Saved for everyone.');
+  }catch(e){show(e.message||'Could not save. Try again.',true)}
+  finally{busy=false;render();refresh()}
+}
+document.getElementById('name-form').addEventListener('submit',e=>{
+  e.preventDefault();const name=input.value.trim();if(!name)return;
+  active=name;input.value=active;try{localStorage.setItem('bing-theme-name',active)}catch{}
+  render();show(ready?'Ready to select days.':'Connecting to shared allocations…');
+});
+render();refresh();setInterval(refresh,5000);window.addEventListener('focus',refresh);
+</script>
+</body>
+</html>
