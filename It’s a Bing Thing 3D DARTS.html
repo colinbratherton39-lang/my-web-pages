@@ -80,6 +80,11 @@ aside .powerPanel .needle.on-target{background:#e7ffff;box-shadow:0 0 5px #bafff
 #pct{color:#ff9efa;text-shadow:0 0 8px #f050ef80;font-variant-numeric:tabular-nums}
 #pct.on-target{color:#a4ffff;text-shadow:0 0 10px #1fe8ffcc}
 
+/* Direct touch aiming: prevent viewport gestures and keep the sight visible. */
+#arena,#scene{touch-action:none;-webkit-touch-callout:none}
+body.touch-controls #reticle{z-index:3;width:34px;height:34px;border-width:2px;box-shadow:0 0 5px #040b19,0 0 12px #20eaff}
+body.touch-controls #reticle:before{width:44px;height:2px}
+body.touch-controls #reticle:after{height:44px;width:2px}
 /* Touch input: the board is exclusively an aiming surface, with an independent charge control. */
 #touchThrow{display:none;min-height:39px;width:100%;margin-top:7px;border:1px solid #69eeff;border-radius:8px;background:linear-gradient(105deg,#7015a9,#1e5db8 60%,#126c86);color:#ebffff;box-shadow:inset 0 0 12px #31dfff36,0 0 12px #b443ff32;font-size:12px;font-weight:900;letter-spacing:.045em;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
 body.touch-controls #touchThrow{display:block}
@@ -176,9 +181,14 @@ gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
 draw(g.face,checkoutGlowMaterial);
 gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(true)}
 function room(){if(artReady)draw(imagePlane,artMat)}
-let score=[501,501],turn=0,throws=[[],[]],count=0,start=501,phase='aim',aim=[0,0],lock=[0,0],chargeStart=0,power=0,flight=null,embedded=[],epoch=0,playerDarts=0,playerPoints=0,lastVisit=null,activePointer=null,aimPointer=null,chargeSource=null,touchMode=!!globalThis.matchMedia?.('(pointer:coarse)').matches;
+let score=[501,501],turn=0,throws=[[],[]],count=0,start=501,phase='aim',aim=[0,0],lock=[0,0],chargeStart=0,power=0,flight=null,embedded=[],epoch=0,playerDarts=0,playerPoints=0,lastVisit=null,activePointer=null,aimPointer=null,chargeSource=null,nativeAim=null,nativeCharge=null,lastTouch=-Infinity,touchMode=!!globalThis.matchMedia?.('(pointer:coarse)').matches;
 function setTouchMode(on){touchMode=on;document.body.classList.toggle('touch-controls',on)}
-function isTouchPointer(e){return e.pointerType==='touch'||e.pointerType==='pen'}
+function isTouchPointer(e){return e.pointerType==='touch'||e.pointerType==='pen'||e.sourceCapabilities?.firesTouchEvents===true}
+function recentTouch(){return performance.now()-lastTouch<900}
+function capturePointer(el,e){try{el.setPointerCapture?.(e.pointerId)}catch{}}
+function setAim(e){aim=point(e);if(touchMode){const r=$('reticle');r.style.left=(aim[0]/halfX*.5+.5)*100+'%';r.style.top=(.5-aim[1]/halfY*.5)*100+'%'}}
+function touchById(list,id){return Array.from(list||[]).find(t=>t.identifier===id)}
+function touchEvent(e,t){return {pointerId:'touch:'+t.identifier,pointerType:'touch',clientX:t.clientX,clientY:t.clientY,preventDefault:()=>e.preventDefault()}}
 setTouchMode(touchMode);
 
 const tournamentNames=['Nova','Vex','Orion','Blaze','Titan','Echo','Rift'];
@@ -213,7 +223,7 @@ function showCheckout(){let darts=turn===0&&phase!=='wait'&&phase!=='over'?3-cou
 function update(){for(let i=0;i<2;i++){$('s'+i).textContent=score[i];$('score'+i).classList.toggle('active',i===turn);$('d'+i).replaceChildren(...Array.from({length:3},(_,j)=>{let el=document.createElement('span');el.className='darttag'+(throws[i][j]?'':' empty');el.textContent=throws[i][j]||'—';return el}))}$('avg').textContent=playerDarts?(3*playerPoints/playerDarts).toFixed(1):'—';$('visit').textContent=lastVisit===null?'—':lastVisit;showCheckout()}
 function hideCelebration(){$('celebration').hidden=true;$('sparks').replaceChildren()}
 function celebrate(winner){let c=$('celebration'),container=$('sparks');c.classList.toggle('defeat',winner===1);$('winTitle').textContent=winner?'COMPUTER WINS':'YOU WIN!';$('winSub').textContent=winner?'MATCH COMPLETE':'501 CHECKOUT COMPLETE';if(tournament){if(tournament.state==='champion'){$('winTitle').textContent='CHAMPION!';$('winSub').textContent='YOU WIN THE BING THING CUP'}else if(tournament.state==='advance'){$('winTitle').textContent='YOU WIN!';$('winSub').textContent=roundNames[tournament.round].toUpperCase()+' WON · '+roundNames[tournament.round+1].toUpperCase()+' NEXT'}else if(tournament.state==='eliminated'){$('winTitle').textContent='KNOCKED OUT';$('winSub').textContent=opponentName().toUpperCase()+' WINS THE '+roundNames[tournament.round].toUpperCase()}}$('winReplay').textContent=replayLabel();container.replaceChildren();if(!winner){let w=canvas.clientWidth,h=canvas.clientHeight;for(let i=0;i<64;i++){let a=i*TAU/64+(Math.random()-.5)*.16,r=(.28+Math.random()*.42)*Math.min(w,h),e=document.createElement('i');e.className='spark';e.style.setProperty('--dx',Math.cos(a)*r+'px');e.style.setProperty('--dy',Math.sin(a)*r+'px');e.style.setProperty('--rot',(Math.random()*680-340)+'deg');e.style.setProperty('--delay',(Math.random()*.24)+'s');e.style.setProperty('--c',['#4ffaff','#f16dff','#fff','#78ffd3'][i%4]);container.append(e)}}c.hidden=false}
-function reset(started=true){epoch++;stopSounds();hideCelebration();document.body.classList.toggle('waiting',!started);$('reset').textContent=started?'New game':'Start Game';score=[501,501];turn=0;throws=[[],[]];count=0;start=501;phase=started?'aim':'idle';aim=[0,0];lock=[0,0];power=0;flight=null;embedded=[];activePointer=null;playerDarts=0;playerPoints=0;lastVisit=null;aimPointer=null;chargeSource=null;status(started?'Your turn — aim at the board':'Press Start Game');refreshTournamentUI();update()}
+function reset(started=true){epoch++;stopSounds();hideCelebration();document.body.classList.toggle('waiting',!started);$('reset').textContent=started?'New game':'Start Game';score=[501,501];turn=0;throws=[[],[]];count=0;start=501;phase=started?'aim':'idle';aim=[0,0];lock=[0,0];power=0;flight=null;embedded=[];activePointer=null;playerDarts=0;playerPoints=0;lastVisit=null;aimPointer=null;chargeSource=null;nativeAim=null;nativeCharge=null;status(started?'Your turn — aim at the board':'Press Start Game');refreshTournamentUI();update()}
 function classify(x,y){let r=Math.hypot(x,y)/R;if(r>1)return {v:0,d:false,label:'MISS'};if(r<=BULL_IN)return {v:50,d:true,label:'BULL'};if(r<=BULL_OUT)return {v:25,d:false,label:'25'};let a=(Math.atan2(x,y)+TAU+TAU/40)%TAU,n=nums[Math.floor(a/(TAU/20))],m=r>=DOUBLE_IN?2:r>=TREBLE_IN&&r<=TREBLE_OUT?3:1;return {v:n*m,d:m===2,label:(m===2?'D':m===3?'T':'')+n}}
 function later(fn,t){let e=epoch;setTimeout(()=>{if(e===epoch)fn()},t)}
 function held(target,p=0){let v=[target[0],target[1],.018],tz=4.64+p*.08,depth=(6-tz)/6,tail=[Math.max(-.15,Math.min(.15,target[0]*.10))*depth,-halfY*.89*depth,tz],d,tipP;
@@ -225,22 +235,33 @@ let logoLayoutKey='';
 function positionCommunityLogos(w,h){const key=w+'x'+h;if(key===logoLayoutKey)return;logoLayoutKey=key;const arena=$('arena'),px=h/(2*halfY),sideSpace=Math.max(0,w/2-1.73*px),corners=sideSpace<88;const size=corners?Math.max(36,Math.min(78,w*.13,h*.16)):Math.max(56,Math.min(190,sideSpace*.74,h*.32));arena.style.setProperty('--side-logo-size',size.toFixed(1)+'px');arena.style.setProperty('--side-center',(sideSpace*.5).toFixed(1)+'px');arena.classList.toggle('logos-in-corners',corners)}
 function resize(){let w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(devicePixelRatio||1,1.8);if(!w||!h)return;let ww=Math.round(w*d),hh=Math.round(h*d);if(canvas.width!==ww||canvas.height!==hh){canvas.width=ww;canvas.height=hh;gl.viewport(0,0,ww,hh)}let a=w/h;halfY=Math.max(1.77,1.77/a);halfX=halfY*a;positionCommunityLogos(w,h);gl.uniform2f(U.uHalf,halfX,halfY)}
 function point(e){let b=canvas.getBoundingClientRect();return [(2*(e.clientX-b.left)/b.width-1)*halfX,(1-2*(e.clientY-b.top)/b.height)*halfY]}
-function sway(now){return [aim[0]+.008*Math.sin(now/260),aim[1]+.009*Math.cos(now/360)]}
+function sway(now){if(touchMode)return aim.slice();return [aim[0]+.008*Math.sin(now/260),aim[1]+.009*Math.cos(now/360)]}
 function charge(now){return (1-Math.cos((now-chargeStart)/315))/2}
 const throwButton=$('touchThrow');
-function beginCharge(e,source){if(!ready()||aimPointer!==null)return false;unlockSound();e.preventDefault();lock=sway(performance.now());chargeStart=performance.now();phase='charge';activePointer=e.pointerId;chargeSource=source;power=0;(source==='button'?throwButton:canvas).setPointerCapture?.(e.pointerId);status('Hold for power — release in cyan');return true}
+function beginCharge(e,source){if(!ready()||aimPointer!==null||nativeAim!==null)return false;unlockSound();e.preventDefault();lock=sway(performance.now());chargeStart=performance.now();phase='charge';activePointer=e.pointerId;chargeSource=source;power=0;if(typeof e.pointerId==='number')capturePointer(source==='button'?throwButton:canvas,e);status('Hold for power — release in cyan');return true}
 function endCharge(e,source){if(phase!=='charge'||chargeSource!==source||e.pointerId!==activePointer)return;e.preventDefault?.();const elapsed=performance.now()-chargeStart;if(source==='button'&&elapsed<100){cancel();return}power=charge(performance.now());activePointer=null;chargeSource=null;let error=power-.71,off=Math.abs(error)<.05?0:Math.sign(error)*(Math.abs(error)-.05),spread=.007+Math.abs(off)*.065;launch(lock[0]+(Math.random()-.5)*spread,lock[1]+off*.8+(Math.random()-.5)*spread,lock,power)}
-canvas.addEventListener('pointermove',e=>{if(!ready())return;if(isTouchPointer(e)){if(e.pointerId===aimPointer){e.preventDefault?.();aim=point(e)}}else if(aimPointer===null){aim=point(e)}});
+canvas.addEventListener('pointermove',e=>{
+if(!ready()||nativeAim!==null)return;
+if(isTouchPointer(e)){setTouchMode(true);lastTouch=performance.now();if(aimPointer===null||e.pointerId===aimPointer){e.preventDefault?.();setAim(e)}}
+else if(aimPointer===null&&!recentTouch()){aim=point(e)}});
 canvas.addEventListener('pointerdown',e=>{
-if(isTouchPointer(e)){setTouchMode(true);if(!ready()||aimPointer!==null)return;e.preventDefault();unlockSound();aimPointer=e.pointerId;aim=point(e);canvas.setPointerCapture?.(e.pointerId);status('Drag to aim — then hold Throw');return}
-if(!ready()||e.button!==0||aimPointer!==null)return;aim=point(e);beginCharge(e,'board')});
-canvas.addEventListener('pointerup',e=>{if(isTouchPointer(e)){if(aimPointer!==e.pointerId)return;if(ready())aim=point(e);aimPointer=null;status('Aim set — hold Throw');return}endCharge(e,'board')});
-function cancel(){aimPointer=null;if(phase==='charge'){phase='aim';activePointer=null;chargeSource=null;power=0;status('Your turn — aim at the board')}}
+if(isTouchPointer(e)){setTouchMode(true);lastTouch=performance.now();if(!ready()||nativeAim!==null)return;e.preventDefault();aimPointer=e.pointerId;setAim(e);capturePointer(canvas,e);status('Drag to aim — then hold Throw');return}
+if(!ready()||e.button!==0||aimPointer!==null||nativeAim!==null||recentTouch())return;aim=point(e);beginCharge(e,'board')});
+canvas.addEventListener('pointerup',e=>{if(isTouchPointer(e)){if(nativeAim!==null)return;if(aimPointer!==e.pointerId)return;if(ready())setAim(e);aimPointer=null;status('Aim set — hold Throw');return}endCharge(e,'board')});
+// Native Touch Events work independently of pointer capture, including mobile Safari.
+canvas.addEventListener('touchstart',e=>{setTouchMode(true);lastTouch=performance.now();e.preventDefault();if(!ready()||nativeAim!==null)return;const t=e.changedTouches[0];if(!t)return;nativeAim=t.identifier;aimPointer=null;setAim(t);status('Drag to aim — then hold Throw')},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();lastTouch=performance.now();if(!ready())return;const t=touchById(e.touches,nativeAim) || (nativeAim===null?e.touches[0]:null);if(t){nativeAim=t.identifier;aimPointer=null;setAim(t)}},{passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault();lastTouch=performance.now();const t=touchById(e.changedTouches,nativeAim);if(!t)return;if(ready())setAim(t);nativeAim=null;aimPointer=null;status('Aim set — hold Throw')},{passive:false});
+canvas.addEventListener('touchcancel',e=>{e.preventDefault();if(touchById(e.changedTouches,nativeAim)||!e.touches.length){nativeAim=null;aimPointer=null}},{passive:false});
+function cancel(){aimPointer=null;nativeAim=null;nativeCharge=null;if(phase==='charge'){phase='aim';activePointer=null;chargeSource=null;power=0;status('Your turn — aim at the board')}}
 function cancelBoardPointer(e){if(e.pointerId===aimPointer)aimPointer=null;if(chargeSource==='board'&&e.pointerId===activePointer)cancel()}
 function cancelThrowPointer(e){if(chargeSource==='button'&&e.pointerId===activePointer)cancel()}
 canvas.addEventListener('pointercancel',cancelBoardPointer);canvas.addEventListener('lostpointercapture',cancelBoardPointer);
-throwButton.addEventListener('pointerdown',e=>{if(e.button!==0&&e.pointerType==='mouse')return;if(isTouchPointer(e))setTouchMode(true);beginCharge(e,'button')});
-throwButton.addEventListener('pointerup',e=>endCharge(e,'button'));
+throwButton.addEventListener('pointerdown',e=>{if(nativeCharge!==null||e.button!==0&&e.pointerType==='mouse')return;if(isTouchPointer(e)){setTouchMode(true);lastTouch=performance.now()}else if(recentTouch())return;beginCharge(e,'button')});
+throwButton.addEventListener('pointerup',e=>{if(nativeCharge===null)endCharge(e,'button')});
+throwButton.addEventListener('touchstart',e=>{e.preventDefault();setTouchMode(true);lastTouch=performance.now();if(nativeCharge!==null)return;const t=e.changedTouches[0];if(!t)return;const ev=touchEvent(e,t);if(phase==='charge'&&chargeSource==='button'){activePointer=ev.pointerId;nativeCharge=t.identifier}else if(beginCharge(ev,'button'))nativeCharge=t.identifier},{passive:false});
+throwButton.addEventListener('touchend',e=>{e.preventDefault();lastTouch=performance.now();const t=touchById(e.changedTouches,nativeCharge);if(!t)return;nativeCharge=null;endCharge(touchEvent(e,t),'button')},{passive:false});
+throwButton.addEventListener('touchcancel',e=>{e.preventDefault();if(touchById(e.changedTouches,nativeCharge)||!e.touches.length){if(nativeCharge!==null)cancel();nativeCharge=null}},{passive:false});
 throwButton.addEventListener('pointercancel',cancelThrowPointer);throwButton.addEventListener('lostpointercapture',cancelThrowPointer);
 throwButton.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('contextmenu',e=>e.preventDefault());
 $('reset').addEventListener('click',startAction);$('gameMode').addEventListener('change',()=>{if(bracketOpen)toggleBracket(false);tournament=null;reset(false)});$('bracketButton').addEventListener('click',()=>toggleBracket(!bracketOpen));$('closeBracket').addEventListener('click',()=>toggleBracket(false));$('bracketOverlay').addEventListener('click',e=>{if(e.target===$('bracketOverlay'))toggleBracket(false)});
