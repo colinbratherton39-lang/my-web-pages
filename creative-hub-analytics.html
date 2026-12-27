@@ -16,17 +16,28 @@ main{max-width:none;padding:14px 20px}h1{font-size:26px}main>p{margin:4px 0}main
  <table class="usageTable"><thead><tr><th><select id="studioMode" aria-label="Group AI Image Studio clicks by location"><option value="city">Town / city, country</option><option value="country">Country</option></select></th><th>Clicks</th></tr></thead><tbody id="studio"></tbody></table>
  <p><small>Clicks from the Hub include repeats. Locations are approximate.</small></p>
 </div>
-</div></div><p><small>Live figures (last 30 minutes) refresh every minute. Date-range totals use processed Google Analytics data and may be delayed. Only recorded events are listed.</small></p></div></section></main><script>
+</div></div><p><small>While this tab is visible, live figures refresh every 5 minutes and date-range totals every 15 minutes. Date-range totals use processed Google Analytics data and may be delayed. Only recorded events are listed.</small></p></div></section></main><script>
 const CLIENT='223803992241-ncie08nsi56bd6623gs5vt7m2nhg90md.apps.googleusercontent.com',BASE='https://analyticsdata.googleapis.com/v1beta/properties/560765572',SCOPE='https://www.googleapis.com/auth/analytics.readonly';
 const $=id=>document.getElementById(id);let token='',timer=null,generation=0,busy=false;
 function status(message,kind=''){ $('status').textContent=message;$('status').className='status '+kind }
 const SESSION='creative-hub-analytics-session-v1';
 function forget(){try{sessionStorage.removeItem(SESSION)}catch{}}
-function activate(access){restoreRange();token=access;$('results').hidden=false;$('signout').hidden=false;$('refresh').hidden=false;$('signin').hidden=true;refresh();timer=setInterval(refresh,60000)}
-function clear(){forget();studioTable(undefined);generation++;token='';busy=false;clearInterval(timer);$('results').hidden=true;$('signout').hidden=true;$('refresh').hidden=true;$('signin').hidden=false;for(const id of ['active','users'])$(id).textContent='—';for(const id of ['live','audience','sources','cities','events','tools','usage'])$(id).replaceChildren()}
+function activate(access){restoreRange();token=access;$('results').hidden=false;$('signout').hidden=false;$('refresh').hidden=false;$('signin').hidden=true;refresh()}
+function clear(){forget();studioTable(undefined);generation++;token='';busy=false;clearTimeout(timer);resetReports();$('refresh').disabled=false;$('results').hidden=true;$('signout').hidden=true;$('refresh').hidden=true;$('signin').hidden=false;for(const id of ['active','users'])$(id).textContent='—';for(const id of ['live','audience','sources','cities','events','tools','usage'])$(id).replaceChildren()}
 $('signin').onclick=()=>{try{if(!window.google?.accounts?.oauth2)throw Error('Google sign-in is still loading. Try again shortly.');google.accounts.oauth2.initTokenClient({client_id:CLIENT,scope:SCOPE,error_callback:e=>status('Sign-in could not finish: '+e.type,'bad'),callback:r=>{if(r.error){status('Sign-in failed: '+r.error,'bad');return}clear();try{sessionStorage.setItem(SESSION,JSON.stringify({token:r.access_token,expires:Date.now()+Number(r.expires_in||3600)*1000-30000}))}catch{}activate(r.access_token)}}).requestAccessToken({prompt:''})}catch(e){status(e.message,'bad')}};
 $('signout').onclick=()=>{const previous=token;clear();if(previous)google.accounts.oauth2.revoke(previous,()=>{});status('Signed out.')};
-async function report(live,dimension,metric,access,unclassified=false,usage=false,studio=false){const metrics=Array.isArray(metric)?metric:[metric];const body={metrics:metrics.map(name=>({name}))};if(dimension){body.dimensions=(Array.isArray(dimension)?dimension:[dimension]).map(name=>({name}));body.orderBys=[{metric:{metricName:metrics[0]},desc:true}];body.limit=100}if(unclassified)body.dimensionFilter={notExpression:{filter:{fieldName:'newVsReturning',inListFilter:{values:['new','returning'],caseSensitive:true}}}};if(usage){body.limit=10000;body.dimensionFilter={filter:{fieldName:'eventName',inListFilter:{values:['prompt_generated'],caseSensitive:true}}}};if(studio){body.limit=100000;body.dimensionFilter=studioFilter()}if(!live)body.dateRanges=[{...selectedDates}];const r=await fetch(BASE+(live?':runRealtimeReport':':runReport'),{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.status===401){const e=Error('Your Google session expired. Sign in again.');e.expired=true;throw e}const j=await r.json();if(!r.ok)throw Error(j.error?.message||'HTTP '+r.status);if(studio&&j.rowCount>(j.rows||[]).length)throw Error('Too many locations. Choose a shorter date range.');return j.rows||[]}
+async function report(live,dimension,metric,access,unclassified=false,usage=false,studio=false){const metrics=Array.isArray(metric)?metric:[metric];const body={metrics:metrics.map(name=>({name}))};if(dimension){body.dimensions=(Array.isArray(dimension)?dimension:[dimension]).map(name=>({name}));body.orderBys=[{metric:{metricName:metrics[0]},desc:true}];body.limit=100}if(unclassified)body.dimensionFilter={notExpression:{filter:{fieldName:'newVsReturning',inListFilter:{values:['new','returning'],caseSensitive:true}}}};if(usage){body.limit=10000;body.dimensionFilter={filter:{fieldName:'eventName',inListFilter:{values:['prompt_generated'],caseSensitive:true}}}};if(studio){body.limit=100000;body.dimensionFilter=studioFilter()}if(!live)body.dateRanges=[{...selectedDates}];const r=await fetch(BASE+(live?':runRealtimeReport':':runReport'),{method:'POST',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(body)});if(r.status===401){const e=Error('Your Google session expired. Sign in again.');e.expired=true;throw e}const j=await r.json().catch(()=>{if(r.ok)throw Error('Invalid Analytics response');return {}});
+ if(!r.ok){
+  const e=Error(j.error?.message||'HTTP '+r.status);
+  if(r.status===429||j.error?.status==='RESOURCE_EXHAUSTED'||/exhausted property tokens|quota exceeded/i.test(e.message)){
+   e.quota=true;
+   const retry=r.headers?.get?.('Retry-After');
+   const wait=retry?(Number(retry)*1000||Date.parse(retry)-Date.now()):0;
+   e.delay=Math.max(/hour|property tokens/i.test(e.message)?60*MINUTE:5*MINUTE,Number.isFinite(wait)?wait:0)
+  }
+  throw e
+ }
+ if(studio&&j.rowCount>(j.rows||[]).length)throw Error('Too many locations. Choose a shorter date range.');return j.rows||[]}
 
 // Count only outbound clicks from the Hub homepage to the Studio card's destination.
 function studioFilter(){
@@ -100,15 +111,141 @@ function geoTable(id,rangeRows,liveRows){
  if(!all.size)message(id,rangeRows===null||liveRows===null?'Report unavailable':'No activity in this period')
 }
 function message(id,msg){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=id==='cities'?5:['live','tools','sources'].includes(id)?3:2;td.textContent=msg;tr.append(td);$(id).replaceChildren(tr)}
-async function refresh(){if(!token||busy)return;busy=true;const g=generation,access=token;status('Refreshing statistics…');const jobs=[['active',true,null,'activeUsers'],['live',false,'deviceCategory','totalUsers'],['audience',false,'newVsReturning','totalUsers'],['users',false,null,'totalUsers'],['sources',false,'country','totalUsers'],['cities',false,['city','country'],['totalUsers','sessions','screenPageViews']],['events',false,'eventName','eventCount'],['tools',false,'pageTitle','screenPageViews'],['usage',false,['pageTitle','eventName'],'eventCount'],['liveDevices',true,'deviceCategory','activeUsers'],['livePages',true,'unifiedScreenName','screenPageViews'],['liveCountries',true,'country','activeUsers'],['liveCities',true,['city','country'],'activeUsers'],['studio',false,['city','country'],'eventCount']];const results=await Promise.allSettled(jobs.map(async ([id,l,d,m])=>{if(id!=='audience')return report(l,d,m,access,false,id==='usage',id==='studio');const [rows,unknown]=await Promise.all([report(l,d,m,access),report(false,null,m,access,true)]);const classified=rows.filter(row=>['new','returning'].includes(row.dimensionValues[0].value));const count=Number(unknown[0]?.metricValues[0]?.value||0);if(count>0)classified.push({dimensionValues:[{value:'Unclassified visitors'}],metricValues:[{value:String(count)}]});return classified}));if(g!==generation)return;busy=false;if(results.some(r=>r.status==='rejected'&&r.reason.expired)){clear();status('Your Google session expired. Sign in again.','warn');return}let failures=[];results.forEach((r,i)=>{const [id,,d]=jobs[i];if(id==='studio'){if(r.status==='rejected')failures.push('AI Image Studio: '+r.reason.message);studioTable(r.status==='fulfilled'?r.value:null);return}if(['live','tools','liveDevices','livePages','sources','cities','liveCountries','liveCities'].includes(id)){if(r.status==='rejected')failures.push(id+': '+r.reason.message);return}if(r.status==='fulfilled'){if(d)table(id,r.value);else $(id).textContent=Number(r.value[0]?.metricValues[0]?.value||0).toLocaleString()}else{failures.push(id+': '+r.reason.message);if(d)message(id,'Report unavailable');else $(id).textContent='—'}});const reportRows=id=>{const r=results[jobs.findIndex(job=>job[0]===id)];return r?.status==='fulfilled'?r.value:null};combinedTable('live',reportRows('live'),reportRows('liveDevices'));combinedTable('tools',reportRows('tools'),reportRows('livePages'));geoTable('sources',reportRows('sources'),reportRows('liveCountries'));geoTable('cities',reportRows('cities'),reportRows('liveCities'));status(failures.length?'Some reports could not load: '+failures.join(' | '):'Updated '+new Date().toLocaleTimeString(),failures.length?'warn':'ok')}
+// Keep live and selected-date reports independent. Store only retry times across tabs.
+const MINUTE=60000;
+const jobs=[['active',true,null,'activeUsers'],
+ ['live',false,'deviceCategory','totalUsers'],
+ ['audience',false,'newVsReturning','totalUsers'],
+ ['users',false,null,'totalUsers'],
+ ['sources',false,'country','totalUsers'],
+ ['cities',false,['city','country'],
+ ['totalUsers','sessions','screenPageViews']],
+ ['events',false,'eventName','eventCount'],
+ ['tools',false,'pageTitle','screenPageViews'],
+ ['usage',false,['pageTitle','eventName'],'eventCount'],
+ ['liveDevices',true,'deviceCategory','activeUsers'],
+ ['livePages',true,'unifiedScreenName','screenPageViews'],
+ ['liveCountries',true,'country','activeUsers'],
+ ['liveCities',true,['city','country'],'activeUsers'],
+ ['studio',false,['city','country'],'eventCount']];
+const groups=[
+ {key:'live',label:'Live figures',interval:5*MINUTE},
+ {key:'range',label:'Date-range figures',interval:15*MINUTE}
+];
+const cached=new Map();
+let rangeVersion=0;
+function resetReports(){
+ cached.clear();
+ for(const group of groups){group.next=0;group.updated=0}
+}
+resetReports();
+function retryKey(group){return 'creativeHubPause:'+BASE+':'+group.key}
+function pausedUntil(group){
+ let saved=0;
+ try{saved=Number(localStorage.getItem(retryKey(group)))||0}catch{}
+ return Math.max(group.pause||0,saved)
+}
+function pauseReports(group,delay){
+ group.pause=Date.now()+delay;
+ try{localStorage.setItem(retryKey(group),String(group.pause))}catch{}
+}
+function schedule(){
+ clearTimeout(timer);
+ if(!token||document.hidden||busy)return;
+ const due=Math.min(...groups.map(group=>Math.max(group.next,pausedUntil(group))));
+ timer=setTimeout(()=>refresh(),Math.max(0,due-Date.now()))
+}
+function showStatus(){
+ const time=t=>new Date(t).toLocaleTimeString();
+ const notices=[];
+ for(const group of groups){
+  const until=pausedUntil(group);
+  if(until>Date.now()){
+   const last=group.updated?' Last update: '+time(group.updated)+'.':'';
+   notices.push(group.label+' paused by Google’s request limit.'+last+' Next attempt at '+time(until)+'.');
+  }
+ }
+ const errors=new Set();
+ for(const [id,r] of cached)if(r.status==='rejected'&&!r.reason.quota)errors.add((id==='studio'?'AI Image Studio':id)+': '+r.reason.message);
+ if(errors.size)notices.push('Some reports could not load: '+[...errors].join(' | '));
+ status(notices.length?notices.join(' '):'Updated '+time(Date.now()),notices.length?'warn':'ok')
+}
+function renderReports(){
+ const rows=id=>cached.get(id)?.value??null;
+ for(const [id,,dimension] of jobs){
+  if(id==='studio'){studioTable(rows(id));continue}
+  if(['live','tools','liveDevices','livePages','sources','cities','liveCountries','liveCities'].includes(id))continue;
+  const data=rows(id);
+  if(!dimension)$(id).textContent=data===null?'—':Number(data[0]?.metricValues[0]?.value||0).toLocaleString();
+  else if(data===null)message(id,'Report unavailable');
+  else table(id,data)
+ }
+ combinedTable('live',rows('live'),rows('liveDevices'));
+ combinedTable('tools',rows('tools'),rows('livePages'));
+ geoTable('sources',rows('sources'),rows('liveCountries'));
+ geoTable('cities',rows('cities'),rows('liveCities'));
+ showStatus()
+}
+async function refresh(force=false){
+ if(!token||busy||document.hidden)return;
+ const now=Date.now(),g=generation,access=token,version=rangeVersion;
+ const due=groups.filter(group=>now>=pausedUntil(group)&&(force||now>=group.next));
+ if(!due.length){showStatus();schedule();return}
+ clearTimeout(timer);
+ busy=true;
+ $('refresh').disabled=true;
+ status('Refreshing statistics…');
+ const loadReport=async ([id,l,d,m])=>{if(id!=='audience')return report(l,d,m,access,false,id==='usage',id==='studio');const [rows,unknown]=await Promise.all([report(l,d,m,access),report(false,null,m,access,true)]);const classified=rows.filter(row=>['new','returning'].includes(row.dimensionValues[0].value));const count=Number(unknown[0]?.metricValues[0]?.value||0);if(count>0)classified.push({dimensionValues:[{value:'Unclassified visitors'}],metricValues:[{value:String(count)}]});return classified};
+ try{
+  const pending=due.map(async group=>{
+   const batch=jobs.filter(([,live])=>live===(group.key==='live'));
+   const results=await Promise.allSettled(batch.map(loadReport));
+   if(g!==generation)return;
+   if(results.some(r=>r.status==='rejected'&&r.reason.expired)){
+    clear();status('Your Google session expired. Sign in again.','warn');return
+   }
+   const limited=results.filter(r=>r.status==='rejected'&&r.reason.quota);
+   if(group.key==='range'&&rangeVersion!==version){
+    if(limited.length)pauseReports(group,Math.max(...limited.map(r=>r.reason.delay)));
+    return
+   }
+   group.next=now+group.interval;
+   if(limited.length){
+    pauseReports(group,Math.max(...limited.map(r=>r.reason.delay)));
+    // Do not mix a partial quota response with a previous complete snapshot.
+    if(group.updated&&batch.every(([id])=>cached.get(id)?.status==='fulfilled'))return;
+   }else group.updated=results.every(r=>r.status==='fulfilled')?Date.now():0;
+   results.forEach((r,i)=>cached.set(batch[i][0],r))
+  });
+  await Promise.all(pending);
+  if(g===generation)renderReports()
+ }finally{
+  if(g===generation){busy=false;$('refresh').disabled=false;schedule()}
+ }
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)clearTimeout(timer);
+ else if(token)refresh()
+});
+
 const USAGE_START='2026-12-15',VISITOR_START='2026-11-28';
 let selectedDates={startDate:USAGE_START,endDate:'today'};
 // Keep browser-restored controls and report dates in sync.
 function restoreRange(){let saved;try{saved=JSON.parse(sessionStorage.getItem('creativeHubRange')||'null')}catch{}const v=saved?.value||'usageStart';$('range').value=v;if(!$('range').value)$('range').value='usageStart';if(v==='custom'&&saved?.dates){$('from').value=saved.dates.startDate;$('to').value=saved.dates.endDate;$('customDates').hidden=false;applyRange(saved.dates,saved.label)}else changeDates()}
 
 function changeDates(){const v=$('range').value;$('customDates').hidden=v!=='custom';if(v==='custom')return;applyRange(v==='today'?{startDate:'today',endDate:'today'}:v==='yesterday'?{startDate:'yesterday',endDate:'yesterday'}:v==='usageStart'?{startDate:USAGE_START,endDate:'today'}:v==='visitorStart'?{startDate:VISITOR_START,endDate:'today'}:{startDate:(Number(v)-1)+'daysAgo',endDate:'today'},$('range').selectedOptions[0].textContent)}
-function applyRange(d,label){try{sessionStorage.setItem('creativeHubRange',JSON.stringify({value:$('range').value,dates:d,label}))}catch{}selectedDates=d;studioTable(undefined);$('periodTitle').textContent=label;generation++;busy=false;refresh()}
+function applyRange(d,label){try{sessionStorage.setItem('creativeHubRange',JSON.stringify({value:$('range').value,dates:d,label}))}catch{}$('periodTitle').textContent=label;
+ const changed=d.startDate!==selectedDates.startDate||d.endDate!==selectedDates.endDate;
+ selectedDates=d;
+ if(!changed)return;
+ rangeVersion++;
+ for(const [id,live] of jobs)if(!live)cached.delete(id);
+ groups[1].next=groups[1].updated=0;
+ studioTable(undefined);
+ if(token){renderReports();refresh()}
+}
 $('range').onchange=changeDates;$('applyDates').onclick=()=>{const a=$('from').value,b=$('to').value;if(!a||!b||a>b){status('Choose a valid start and end date.','warn');return}applyRange({startDate:a,endDate:b},a+' to '+b)};
-$('refresh').onclick=()=>{if($('range').value!=='custom')changeDates();else refresh()};window.addEventListener('pageshow',()=>{restoreRange()});
+$('refresh').onclick=()=>refresh(true);
+window.addEventListener('pageshow',e=>{if(e.persisted){restoreRange();refresh()}});
 try{const saved=JSON.parse(sessionStorage.getItem(SESSION)||'null');if(saved?.token&&saved.expires>Date.now())activate(saved.token);else forget()}catch{forget()}
 </script></body></html>
