@@ -39,6 +39,10 @@ button:hover{filter:brightness(.96)}button:focus-visible,input:focus-visible{out
 .notice.error{color:#a12b34}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:4px 8px}
 @media(max-width:440px){.card{padding:17px}header{padding-top:28px}form{flex-wrap:wrap}form button{width:100%}form input{width:100%;flex-basis:100%}.badge{font-size:11px;padding:5px 7px}}
+.day-date{font-size:14px;font-weight:500;display:inline-block}
+.day.today{border-color:var(--purple);box-shadow:inset 3px 0 var(--purple)}
+.today-label{display:inline-block;font-size:12px;font-weight:700;color:white;background:var(--purple);border-radius:6px;padding:2px 7px;margin-right:7px}
+@media(max-width:500px){.day-date{display:block;margin-top:2px}}
 </style>
 </head>
 <body>
@@ -68,19 +72,50 @@ let active='', allocations={}, ready=false, busy=false, readVersion=0;
 try{active=localStorage.getItem('bing-theme-name')||'';input.value=active}catch{}
 const equal=(a,b)=>a.toLocaleLowerCase('en-GB')===b.toLocaleLowerCase('en-GB');
 function show(message,error=false){notice.textContent=message;notice.classList.toggle('error',error)}
+const ukDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',year:'numeric',month:'numeric',day:'numeric'});
+const dateText=new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
+function currentWeek(now){
+  const parts=Object.fromEntries(ukDate.formatToParts(now).map(p=>[p.type,Number(p.value)]));
+  // Do calendar arithmetic on the UK date, not a visitor's local clock.
+  const date=Date.UTC(parts.year,parts.month-1,parts.day);
+  const today=(new Date(date).getUTCDay()+6)%7;
+  const dates=weekdays.map((_,i)=>new Date(date+(i-today)*86400000));
+  const tomorrow=date+86400000;
+  const summer=ukDate.format(tomorrow-3600000)===ukDate.format(tomorrow);
+  return {today,dates,midnight:tomorrow-(summer?3600000:0)};
+}
+let dateTimer;
+function scheduleDates(){
+  clearTimeout(dateTimer);
+  const {midnight}=currentWeek(new Date());
+  dateTimer=setTimeout(()=>{render();scheduleDates()},Math.max(20,midnight-Date.now()));
+}
+function syncDates(){render();scheduleDates()}
+window.addEventListener('pageshow',syncDates);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncDates()});
+scheduleDates();
 function render(){
+  const {today,dates}=currentWeek(new Date());
   document.getElementById('active-name').textContent=active?'Selecting days for '+active:'';
   document.getElementById('instructions').textContent=!ready?'Connecting to shared allocations…':active?'Tick an available day to book it. Untick your own day to release it.':'Enter your name above to start.';
   document.getElementById('count').textContent=ready?Object.keys(allocations).length+' of 7 allocated':'';
   list.replaceChildren();
-  weekdays.forEach(day=>{
+  weekdays.forEach((day,i)=>{
     const owner=allocations[day]||'',mine=Boolean(active&&owner&&equal(active,owner)),taken=Boolean(owner&&!mine);
     const row=document.createElement('label');row.className='day'+(mine?' mine':taken?' taken':'');
     const box=document.createElement('input');box.type='checkbox';box.checked=Boolean(owner);box.disabled=!ready||busy||!active||taken;
-    box.setAttribute('aria-label',day+(owner?' allocated to '+owner:' available'));
     const info=document.createElement('span');info.className='day-text';
-    const title=document.createElement('span');title.className='day-name';title.textContent=day;
+    const title=document.createElement('span');title.className='day-name';title.textContent=day+' ';
+    const date=document.createElement('time');date.className='day-date';
+    date.dateTime=dates[i].toISOString().slice(0,10);
+    date.textContent=dateText.format(dates[i]);title.append(date);
+    box.setAttribute('aria-label',day+' '+date.textContent+(i===today?', today':'')+(owner?', allocated to '+owner:', available'));
     const detail=document.createElement('span');detail.className='day-status';detail.textContent=!ready?'Loading…':owner?'Allocated to '+owner:'Nobody has selected this day';
+    if(i===today){
+      row.classList.add('today');row.setAttribute('aria-current','date');
+      const tag=document.createElement('span');tag.className='today-label';tag.textContent='Today';
+      detail.prepend(tag);
+    }
     info.append(title,detail);
     const badge=document.createElement('span');badge.className='badge';badge.textContent=!ready?'Loading':mine?'Your day':taken?'Taken':'Available';
     row.append(box,info,badge);box.addEventListener('change',()=>changeDay(day,box.checked));list.append(row);
