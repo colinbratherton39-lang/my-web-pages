@@ -32,14 +32,21 @@ const eventLabels={page_view:'Page views',user_engagement:'User engagement event
 function eventLabel(name){return eventLabels[name]||name.replace(/_/g,' ').replace(/^./,s=>s.toUpperCase())}
 function cleanToolName(name){return name.normalize('NFC').replace(/[_]+/g,' ').replace(/\s*[–—|]+\s*/g,' ').replace(/\s+-\s+/g,' ').replace(/\s+/g,' ').trim().replace(/\bemoji prompt machine\b/gi,'Emoji Prompt Machine').replace(/\bit['’]s a bing thing\b/gi,"It's a Bing Thing").replace(/\bcreative hub\b/gi,'Creative Hub').replace(/\bsanta['’]s naughty or nice list\b/gi,"Santa's Naughty or Nice List").replace(/\bgroup activity\b/gi,'Group Activity')}
 function usageTable(rows){const el=$('usage');el.replaceChildren();const tools=new Map();const indexes={prompt_generated:0};for(const row of rows){const raw=row.dimensionValues[0].value,event=row.dimensionValues[1].value;if(/(chat[\s_–—-]*members?|naughty[\s_–—-]*or[\s_–—-]*nice)/i.test(raw)||!Object.hasOwn(indexes,event))continue;const name=raw&&raw!=='(not set)'?cleanToolName(raw):'Unknown tool';if(!tools.has(name))tools.set(name,[0]);tools.get(name)[indexes[event]]+=Number(row.metricValues[0].value)}const sum=counts=>counts.reduce((a,b)=>a+b,0);for(const [name,counts] of [...tools].sort((a,b)=>sum(b[1])-sum(a[1])||a[0].localeCompare(b[0]))){const tr=document.createElement('tr');for(const value of [name,...counts.map(n=>n.toLocaleString())]){const td=document.createElement('td');td.textContent=value;tr.append(td)}el.append(tr)}if(!tools.size)message('usage','No recorded tool actions in this period')}
-function table(id,rows){if(id==='usage'){usageTable(rows);return}if(id==='events')rows=rows.filter(row=>!/(?:^|_)(?:copy|copied|copies|clipboard)(?:_|$)/i.test(row.dimensionValues[0].value));if(id==='tools')rows=rows.filter(row=>!/(chat[\s_–—-]*members?|naughty[\s_–—-]*or[\s_–—-]*nice)/i.test(row.dimensionValues[0].value));const el=$(id);el.replaceChildren();for(const row of rows){const tr=document.createElement('tr');for(const v of [(id==='tools'?cleanToolName(row.dimensionValues[0].value):id==='live'?({mobile:'Mobile',desktop:'Desktop',tablet:'Tablet','(not set)':'Unknown'}[row.dimensionValues[0].value]||row.dimensionValues[0].value):id==='audience'?({new:'New visitors',returning:'Returning visitors','(not set)':'Unknown','':'Unknown'}[row.dimensionValues[0].value]||row.dimensionValues[0].value):id==='events'?eventLabel(row.dimensionValues[0].value):(id==='cities'?row.dimensionValues.map(x=>x.value==='(not set)'?'Unknown':x.value).join(', '):row.dimensionValues[0].value==='(not set)'?'Unknown':row.dimensionValues[0].value)),...row.metricValues.map(metric=>Number(metric.value).toLocaleString())]){const td=document.createElement('td');td.textContent=v;tr.append(td)}el.append(tr)}if(!rows.length)message(id,'No activity in this period')}
+// Rank by the selected period, then by the last 30 minutes for equal totals.
+function highestFirst(a,b){
+ return b.range-a.range || b.realtime-a.realtime || a.name.localeCompare(b.name);
+}
+function table(id,rows){if(id==='usage'){usageTable(rows);return}if(id==='events')rows=rows.filter(row=>!/(?:^|_)(?:copy|copied|copies|clipboard)(?:_|$)/i.test(row.dimensionValues[0].value));if(id==='tools')rows=rows.filter(row=>!/(chat[\s_–—-]*members?|naughty[\s_–—-]*or[\s_–—-]*nice)/i.test(row.dimensionValues[0].value));const el=$(id);el.replaceChildren();
+ // Unclassified visitors are added after the Google report is returned.
+ const ranked=[...rows].sort((a,b)=>Number(b.metricValues[0].value)-Number(a.metricValues[0].value)||a.dimensionValues[0].value.localeCompare(b.dimensionValues[0].value));
+ for(const row of ranked){const tr=document.createElement('tr');for(const v of [(id==='tools'?cleanToolName(row.dimensionValues[0].value):id==='live'?({mobile:'Mobile',desktop:'Desktop',tablet:'Tablet','(not set)':'Unknown'}[row.dimensionValues[0].value]||row.dimensionValues[0].value):id==='audience'?({new:'New visitors',returning:'Returning visitors','(not set)':'Unknown','':'Unknown'}[row.dimensionValues[0].value]||row.dimensionValues[0].value):id==='events'?eventLabel(row.dimensionValues[0].value):(id==='cities'?row.dimensionValues.map(x=>x.value==='(not set)'?'Unknown':x.value).join(', '):row.dimensionValues[0].value==='(not set)'?'Unknown':row.dimensionValues[0].value)),...row.metricValues.map(metric=>Number(metric.value).toLocaleString())]){const td=document.createElement('td');td.textContent=v;tr.append(td)}el.append(tr)}if(!rows.length)message(id,'No activity in this period')}
 // Join recent and date-range figures without adding them together; live views may already be included in range totals.
 function combinedTable(id,rangeRows,liveRows){
  const devices=id==='live',el=$(id),all=new Map();
  const label=raw=>devices?({mobile:'Mobile',desktop:'Desktop',tablet:'Tablet','(not set)':'Unknown'}[raw.toLowerCase()]||raw):cleanToolName(raw==='(not set)'?'Unknown':raw);
  const add=(rows,key)=>{for(const row of rows||[]){const raw=row.dimensionValues?.[0]?.value||'(not set)';if(!devices&&/(chat[\s_–—-]*members?|naughty[\s_–—-]*or[\s_–—-]*nice)/i.test(raw))continue;const name=label(raw);if(!all.has(name))all.set(name,{name,range:0,realtime:0});all.get(name)[key]+=Number(row.metricValues?.[0]?.value||0)}};
  add(rangeRows,'range');add(liveRows,'realtime');el.replaceChildren();
- const rows=[...all.values()].sort((a,b)=>devices?b.realtime-a.realtime||b.range-a.range||a.name.localeCompare(b.name):Number(b.realtime>0)-Number(a.realtime>0)||b.range-a.range||b.realtime-a.realtime||a.name.localeCompare(b.name));
+ const rows=[...all.values()].sort(highestFirst);
  for(const row of rows){const tr=document.createElement('tr');for(const value of [row.name,liveRows===null?'—':row.realtime.toLocaleString(),rangeRows===null?'—':row.range.toLocaleString()]){const td=document.createElement('td');td.textContent=value;tr.append(td)}el.append(tr)}
  if(!rows.length)message(id,rangeRows===null||liveRows===null?'Report unavailable':'No activity in this period');
 }
@@ -49,15 +56,15 @@ function geoTable(id,rangeRows,liveRows){
  function add(rows,live){for(const row of rows||[]){
   const parts=(row.dimensionValues||[]).map(d=>d.value||'(not set)');
   const key=JSON.stringify(parts),name=parts.map(v=>v==='(not set)'?'Unknown':v).join(', ');
-  if(!all.has(key))all.set(key,{name,live:0,range:Array(isCity?3:1).fill(0)});
+  if(!all.has(key))all.set(key,{name,realtime:0,range:0,visits:0,views:0});
   const item=all.get(key),nums=(row.metricValues||[]).map(m=>Number(m.value||0));
-  if(live)item.live+=nums[0]||0;
-  else item.range=item.range.map((n,i)=>n+(nums[i]||0));
+  if(live)item.realtime+=nums[0]||0;
+  else {item.range+=nums[0]||0;item.visits+=nums[1]||0;item.views+=nums[2]||0}
  }}
  add(rangeRows,false);add(liveRows,true);el.replaceChildren();
- for(const row of [...all.values()].sort((a,b)=>b.live-a.live||b.range[0]-a.range[0]||a.name.localeCompare(b.name))){
+ for(const row of [...all.values()].sort(highestFirst)){
   const tr=document.createElement('tr');
-  for(const value of [row.name,liveRows===null?'—':row.live.toLocaleString(),...row.range.map(n=>rangeRows===null?'—':n.toLocaleString())]){const td=document.createElement('td');td.textContent=value;tr.append(td)}
+  for(const value of [row.name,liveRows===null?'—':row.realtime.toLocaleString(),...(isCity?[row.range,row.visits,row.views]:[row.range]).map(n=>rangeRows===null?'—':n.toLocaleString())]){const td=document.createElement('td');td.textContent=value;tr.append(td)}
   el.append(tr)
  }
  if(!all.size)message(id,rangeRows===null||liveRows===null?'Report unavailable':'No activity in this period')
