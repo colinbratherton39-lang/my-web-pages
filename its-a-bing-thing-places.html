@@ -30,8 +30,26 @@ button,.nav a{display:inline-block;text-decoration:none;padding:12px 18px;margin
 <script>
 const $=id=>document.getElementById(id);
 function build(){let parts=[`Create a magnificent destination-themed artwork celebrating ${$('place').value.trim()}, in ${$('ratio').value} aspect ratio, using ${$('style').value} with ${$('detail').value.toLowerCase()}.`, 'Using your knowledge of this destination, intelligently select authentic, recognisable landmarks, architecture, distinctive cultural objects, regional colours, and ornamental motifs that express its identity.'];if($('food').checked)parts.push('Integrate traditional local food and drink.');if($('culture').checked)parts.push('Celebrate its cultural symbols, traditions and heritage.');if($('nature').checked)parts.push('Include characteristic landscapes, native flowers and wildlife.');if($('letter').value!=='No lettering')parts.push(`Display the destination name prominently in ${$('letter').value==='Automatic'?'beautiful dimensional lettering suited to the destination':$('letter').value.toLowerCase()+' lettering'}.`);parts.push('Combine luxurious sculptural depth, realistic textures, exquisite ornate craftsmanship, vibrant colours and cinematic lighting in a cohesive layered scene. Make the artwork a full-bleed composition tailored to the selected aspect ratio, with scenery and decorative details extending naturally to all four edges and filling every corner of the frame.');if($('extra').value.trim())parts.push($('extra').value.trim());return parts.join(' ')}
-$('form').addEventListener('submit',e=>{e.preventDefault();const p=build();$('output').value=p;$('status').textContent='Prompt ready to copy.';if(p&&typeof window.gtag==='function')window.gtag('event','prompt_generated',{tool_name:'its_a_bing_thing_places'});});
+function generatePrompt(){
+ const place=$('place');
+ place.setCustomValidity(place.value.trim()?'':'Please enter a destination.');
+ if(!$('form').reportValidity())return '';
+ const p=build();
+ $('output').value=p;
+ $('status').textContent='Prompt ready to copy.';
+ if(typeof window.gtag==='function')window.gtag('event','prompt_generated',{tool_name:'its_a_bing_thing_places'});
+ return p;
+}
+$('form').addEventListener('input',()=>{
+ $('place').setCustomValidity('');
+ $('output').value='';
+ $('status').textContent='';
+});
+$('form').addEventListener('submit',e=>{e.preventDefault();generatePrompt();});
 $('copy').onclick=async()=>{if(!$('output').value.trim())return;try{await navigator.clipboard.writeText($('output').value);$('status').textContent='Copied.'}catch(e){$('output').select();$('status').textContent=document.execCommand('copy')?'Copied.':'Select the text and copy it manually.'}};
-$('chat').onclick=()=>{if(!$('form').reportValidity())return;window.open('https://chatgpt.com/?q='+encodeURIComponent($('output').value.trim()||build()),'_blank','noopener,noreferrer')};
-$('form').addEventListener('reset',()=>{$('output').value='';$('status').textContent=''});
+$('chat').onclick=()=>{
+ const p=$('output').value.trim()||generatePrompt();
+ if(p)window.open('https://chatgpt.com/?q='+encodeURIComponent(p),'_blank','noopener,noreferrer');
+};
+$('form').addEventListener('reset',()=>{$('place').setCustomValidity('');$('output').value='';$('status').textContent=''});
 </script></body></html>
